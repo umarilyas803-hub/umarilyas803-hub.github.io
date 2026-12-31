@@ -1,1 +1,2205 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RestaurantOS">
+<title>RestaurantOS — Offline POS &amp; Management</title>
+<link rel="manifest" id="pwa-manifest" href="">
+<style>
+  /* =========================================================
+     DESIGN TOKENS & RESET
+     ========================================================= */
+  :root {
+    --bg-glass-overlay: rgba(15, 23, 42, 0.72);
+    --bg-card-lite: rgba(15, 23, 42, 0.74);
+    --border-glass: rgba(255, 255, 255, 0.16);
+    --border-highlight: rgba(255, 255, 255, 0.32);
+    --text-main: #f8fafc;
+    --text-muted: #cbd5e1;
+    --text-dim: #94a3b8;
+    --emerald: #10b981;
+    --gold: #f59e0b;
+    --ruby: #ef4444;
+    --sky: #38bdf8;
+    --shadow-card: 0 10px 26px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    --radius: 16px;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Nastaliq Urdu", sans-serif;
+  }
 
+  body.light {
+    --bg-glass-overlay: rgba(255, 255, 255, 0.78);
+    --bg-card-lite: rgba(255, 255, 255, 0.82);
+    --border-glass: rgba(15, 23, 42, 0.12);
+    --border-highlight: rgba(255, 255, 255, 0.92);
+    --text-main: #0f172a;
+    --text-muted: #334155;
+    --text-dim: #475569;
+    --shadow-card: 0 8px 22px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    font-family: var(--font);
+    color: var(--text-main);
+    background: #020617;
+    overflow-x: hidden;
+  }
+
+  /* =========================================================
+     NATURAL ANIMATED DAY / NIGHT SKY BACKDROP
+     ========================================================= */
+  .sky-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at 78% 14%, rgba(251, 191, 36, 0.16) 0%, transparent 42%),
+      radial-gradient(ellipse at 18% 82%, rgba(56, 189, 248, 0.12) 0%, transparent 48%),
+      linear-gradient(160deg, #0b1224 0%, #0f172a 48%, #020617 100%);
+    transition: background 1.1s ease;
+  }
+  body.light .sky-backdrop {
+    background:
+      radial-gradient(circle at 82% 14%, rgba(254, 240, 138, 0.68) 0%, transparent 36%),
+      linear-gradient(172deg, #0ea5e9 0%, #38bdf8 34%, #bae6fd 70%, #fef9c3 100%);
+  }
+
+  .sky-sun {
+    position: absolute;
+    top: 46px;
+    right: 12%;
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fffbeb 0%, #fde047 45%, #f59e0b 100%);
+    box-shadow: 0 0 48px 18px rgba(253, 224, 71, 0.55), 0 0 115px 44px rgba(245, 158, 11, 0.3);
+    opacity: 0;
+    transform: scale(0.6) translateY(30px);
+    transition: opacity 0.9s ease, transform 0.9s ease;
+  }
+  body.light .sky-sun {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    animation: sunPulse 7s ease-in-out infinite;
+  }
+  @keyframes sunPulse {
+    0%, 100% { box-shadow: 0 0 48px 18px rgba(253, 224, 71, 0.55), 0 0 115px 44px rgba(245, 158, 11, 0.3); }
+    50% { box-shadow: 0 0 60px 24px rgba(253, 224, 71, 0.68), 0 0 135px 54px rgba(245, 158, 11, 0.38); }
+  }
+
+  .sky-moon {
+    position: absolute;
+    top: 44px;
+    right: 11%;
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 32%, #fffbeb 0%, #fde68a 42%, #d97706 100%);
+    box-shadow: 0 0 38px 12px rgba(253, 224, 71, 0.36), 0 0 98px 34px rgba(245, 158, 11, 0.18), inset -10px -8px 18px rgba(146, 64, 14, 0.35);
+    opacity: 1;
+    transition: opacity 0.9s ease, transform 0.9s ease;
+    animation: moonFloat 9s ease-in-out infinite;
+  }
+  .sky-moon::before, .sky-moon::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(180, 83, 9, 0.2);
+  }
+  .sky-moon::before { width: 16px; height: 16px; top: 20px; left: 20px; }
+  .sky-moon::after { width: 11px; height: 11px; bottom: 18px; right: 20px; }
+  body.light .sky-moon { opacity: 0; transform: scale(0.6) translateY(30px); }
+  @keyframes moonFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-7px); }
+  }
+
+  .sky-stars { position: absolute; inset: 0; transition: opacity 0.8s ease; }
+  body.light .sky-stars { opacity: 0; }
+  .star {
+    position: absolute;
+    border-radius: 50%;
+    background: #fef08a;
+    box-shadow: 0 0 6px rgba(253, 224, 71, 0.88);
+    animation: twinkle var(--dur, 3s) ease-in-out infinite var(--delay, 0s);
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.25; transform: scale(0.8); }
+    50% { opacity: 1; transform: scale(1.3); }
+  }
+
+  .sky-clouds { position: absolute; inset: 0; }
+  .cloud {
+    position: absolute;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    filter: blur(8px);
+    animation: drift var(--dur, 48s) linear infinite var(--delay, 0s);
+  }
+  body.light .cloud { background: rgba(255, 255, 255, 0.65); filter: blur(6px); }
+  @keyframes drift {
+    from { transform: translateX(-240px); }
+    to { transform: translateX(calc(100vw + 260px)); }
+  }
+
+  .sky-snow { position: absolute; inset: 0; }
+  .flake {
+    position: absolute;
+    top: -12px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.72);
+    animation: snowFall var(--dur, 11s) linear infinite var(--delay, 0s);
+  }
+  @keyframes snowFall {
+    0% { transform: translateY(-10px) translateX(0); opacity: 0; }
+    15% { opacity: 0.85; }
+    85% { opacity: 0.85; }
+    100% { transform: translateY(105vh) translateX(var(--sway, 30px)); opacity: 0; }
+  }
+
+  /* =========================================================
+     60 FPS LOW-END MOBILE PERFORMANCE OPTIMIZATION
+     Heavy blur ONLY on fixed / overlay surfaces
+     ========================================================= */
+  #app {
+    position: relative;
+    z-index: 2;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 84px;
+  }
+
+  .header,
+  .bottom-nav,
+  .mobile-drawer,
+  .modal-box,
+  .print-preview-box {
+    background: var(--bg-glass-overlay);
+    backdrop-filter: blur(14px) saturate(145%);
+    -webkit-backdrop-filter: blur(14px) saturate(145%);
+    border: 1px solid var(--border-glass);
+    box-shadow: var(--shadow-card);
+  }
+
+  /* Lightweight GPU-accelerated cards (NO backdrop-filter) */
+  .card,
+  .prod-card,
+  .kpi-card,
+  .qa-card,
+  .tbl-wrap {
+    background: var(--bg-card-lite);
+    border: 1px solid var(--border-glass);
+    box-shadow: var(--shadow-card);
+    transform: translateZ(0);
+    will-change: transform;
+  }
+
+  .card { border-radius: var(--radius); padding: 14px; }
+  main.container {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 14px;
+    flex: 1;
+    -webkit-overflow-scrolling: touch;
+    contain: layout style;
+  }
+
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: 0 0 18px 18px;
+    border-top: none;
+  }
+  .brand-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.15;
+    gap: 2px;
+  }
+  .brand-title {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+  }
+  .brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #34d399, #0ea5e9);
+    box-shadow: 0 0 10px rgba(52, 211, 153, 0.85);
+  }
+  .hdr-clock {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid var(--border-glass);
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .app-footer {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-muted);
+    padding: 10px 12px 18px;
+    letter-spacing: 0.02em;
+  }
+
+  /* =========================================================
+     CRYSTAL 3D BUTTONS
+     ========================================================= */
+  button, .btn {
+    position: relative;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 14px;
+    border-radius: 13px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-main);
+    cursor: pointer;
+    background: linear-gradient(145deg, rgba(255,255,255,0.22), rgba(255,255,255,0.06) 55%, rgba(255,255,255,0.02));
+    border: 1px solid var(--border-highlight);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.24), inset 0 1.5px 0 rgba(255,255,255,0.24), inset 0 -3px 6px rgba(0,0,0,0.18);
+    transition: transform 0.15s ease, filter 0.15s ease;
+  }
+  button::before, .btn::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -130%;
+    width: 65%;
+    height: 100%;
+    background: linear-gradient(120deg, transparent, rgba(255,255,255,0.38), transparent);
+    transform: skewX(-22deg);
+    transition: left 0.5s ease;
+    pointer-events: none;
+  }
+  button:hover::before, .btn:hover::before { left: 140%; }
+  button:hover, .btn:hover { transform: translateY(-2px); filter: brightness(1.06); }
+  button:active, .btn:active { transform: translateY(2px) scale(0.98); }
+  .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 10px; }
+  .btn-block { width: 100%; }
+
+  .btn-emerald {
+    background: linear-gradient(145deg, rgba(52,211,153,0.78), rgba(16,185,129,0.56), rgba(5,150,105,0.74));
+    border-color: rgba(167,243,208,0.65);
+    color: #ffffff !important;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.35);
+    box-shadow: 0 8px 20px rgba(16,185,129,0.32), inset 0 2px 0 rgba(255,255,255,0.42);
+  }
+  .btn-gold {
+    background: linear-gradient(145deg, rgba(253,224,71,0.74), rgba(245,158,11,0.54), rgba(217,119,6,0.68));
+    border-color: rgba(254,240,138,0.72);
+    color: #fffbeb !important;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.42);
+    box-shadow: 0 8px 20px rgba(245,158,11,0.30), inset 0 2px 0 rgba(255,255,255,0.48);
+  }
+  .btn-ruby {
+    background: linear-gradient(145deg, rgba(248,113,113,0.74), rgba(239,68,68,0.54), rgba(185,28,28,0.68));
+    border-color: rgba(254,202,202,0.58);
+    color: #ffffff !important;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.35);
+    box-shadow: 0 8px 20px rgba(239,68,68,0.30), inset 0 2px 0 rgba(255,255,255,0.38);
+  }
+  .btn-sky, .nav-active {
+    background: linear-gradient(145deg, rgba(56,189,248,0.64), rgba(14,165,233,0.42));
+    border-color: rgba(186,230,253,0.68);
+    color: #ffffff !important;
+    box-shadow: 0 6px 18px rgba(56,189,248,0.28), inset 0 1px 0 rgba(255,255,255,0.45);
+  }
+
+  /* =========================================================
+     INPUTS, GRIDS & BADGES
+     ========================================================= */
+  input, select, textarea {
+    width: 100%;
+    padding: 9px 11px;
+    border-radius: 10px;
+    border: 1px solid var(--border-glass);
+    background: rgba(15, 23, 42, 0.42);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+  }
+  body.light input, body.light select, body.light textarea {
+    background: rgba(255, 255, 255, 0.85);
+    color: #0f172a;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--sky);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+  }
+  label.fld { display: block; font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
+
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .between { justify-content: space-between; }
+  .grid-kpi { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+  .grid-qa { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+  .grid-pos { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  .grid-products { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 10px; }
+  @media (min-width: 768px) {
+    .grid-kpi { grid-template-columns: repeat(4, 1fr); }
+    .grid-qa { grid-template-columns: repeat(3, 1fr); }
+    .grid-pos { grid-template-columns: 1.45fr 1fr; align-items: start; }
+  }
+
+  .kpi-card { cursor: pointer; text-align: start; transition: transform 0.15s ease; border-radius: var(--radius); padding: 14px; }
+  .kpi-card:hover { transform: translateY(-2px); }
+  .kpi-val { font-size: 20px; font-weight: 800; margin-top: 4px; }
+  .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  .qa-card { cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 12px; transition: transform 0.15s ease; border-radius: var(--radius); }
+  .qa-card:hover { transform: translateY(-2px); }
+  .qa-ico { font-size: 22px; }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(56, 189, 248, 0.2);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+  }
+  .badge-emerald { background: rgba(16, 185, 129, 0.22); border-color: rgba(16, 185, 129, 0.5); }
+  .badge-ruby, .badge-void { background: rgba(239, 68, 68, 0.25); border-color: rgba(239, 68, 68, 0.6); color: #fecaca; }
+  body.light .badge-ruby, body.light .badge-void { color: #991b1b; }
+  .badge-gold { background: rgba(245, 158, 11, 0.22); border-color: rgba(245, 158, 11, 0.5); }
+  .badge-sky { background: rgba(56, 189, 248, 0.22); border-color: rgba(56, 189, 248, 0.5); }
+
+  .tbl-wrap { width: 100%; overflow-x: auto; border-radius: var(--radius); padding: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 8px 6px; border-bottom: 1px solid var(--border-glass); text-align: start; vertical-align: middle; }
+  th { font-size: 11px; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.04em; }
+  tr.row-void { opacity: 0.62; text-decoration: line-through; }
+
+  /* =========================================================
+     3D ANIMATED SALES CHART
+     ========================================================= */
+  .chart-stage {
+    position: relative;
+    height: 220px;
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 26px 8px 28px;
+    border-radius: 12px;
+    background: rgba(2, 6, 23, 0.26);
+    border: 1px solid var(--border-glass);
+    overflow-x: auto;
+    perspective: 700px;
+  }
+  body.light .chart-stage { background: rgba(255, 255, 255, 0.48); }
+  .chart-gridlines {
+    position: absolute;
+    inset: 26px 8px 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .chart-gridlines div { border-top: 1px dashed rgba(255, 255, 255, 0.14); width: 100%; }
+  body.light .chart-gridlines div { border-top-color: rgba(15, 23, 42, 0.14); }
+  .bar-col {
+    position: relative;
+    flex: 1;
+    min-width: 28px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    z-index: 2;
+  }
+  .bar-3d {
+    width: 72%;
+    max-width: 38px;
+    min-height: 4px;
+    border-radius: 6px 6px 2px 2px;
+    background: linear-gradient(180deg, #34d399 0%, #10b981 55%, #047857 100%);
+    box-shadow: 5px -3px 0 rgba(5, 150, 105, 0.55), 0 8px 18px rgba(16, 185, 129, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    transform: rotateY(-14deg);
+    transition: height 0.5s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s ease;
+  }
+  .bar-3d.bar-zero { background: rgba(148, 163, 184, 0.28); box-shadow: none; }
+  .bar-col:hover .bar-3d { transform: rotateY(-6deg) translateY(-4px) scale(1.06); }
+  .bar-val { font-size: 9px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; white-space: nowrap; }
+  .bar-lbl { position: absolute; bottom: -22px; font-size: 10px; color: var(--text-dim); white-space: nowrap; }
+
+  /* =========================================================
+     POS PRODUCT CARDS
+     ========================================================= */
+  .prod-card {
+    position: relative;
+    padding: 10px;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: transform 0.14s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .prod-card:hover { transform: translateY(-2px); border-color: var(--sky); }
+  .prod-card.flash { animation: cardPulse 0.36s ease; }
+  @keyframes cardPulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(0.95); border-color: #34d399; }
+    100% { transform: scale(1); }
+  }
+  .prod-img {
+    width: 100%;
+    height: 78px;
+    border-radius: 10px;
+    object-fit: cover;
+    background: rgba(15, 23, 42, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+  }
+  .prod-badge {
+    position: absolute;
+    top: 6px;
+    inset-inline-end: 6px;
+    background: #10b981;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+
+  /* =========================================================
+     MOBILE 5-BUTTON BOTTOM BAR & SIDE DRAWER
+     ========================================================= */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 35;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: end;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0;
+    border-bottom: none;
+  }
+  .bnav-btn {
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 4px;
+    font-size: 10.5px;
+    color: var(--text-muted);
+  }
+  .bnav-btn.active { color: #38bdf8; }
+  .bnav-btn span.ico { font-size: 18px; }
+  .bnav-pos {
+    transform: translateY(-16px);
+    width: 58px;
+    height: 58px;
+    margin: 0 auto;
+    border-radius: 50% !important;
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+    font-size: 10px;
+    color: #fff !important;
+    background: linear-gradient(145deg, #34d399, #10b981, #047857) !important;
+    border: 2px solid rgba(255,255,255,0.65) !important;
+    box-shadow: 0 10px 24px rgba(16,185,129,0.5) !important;
+    animation: posFloat 3.4s ease-in-out infinite;
+  }
+  @keyframes posFloat {
+    0%, 100% { transform: translateY(-16px); }
+    50% { transform: translateY(-21px); }
+  }
+
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    background: rgba(2, 6, 23, 0.55);
+    display: none;
+  }
+  .drawer-backdrop.open { display: block; }
+  .mobile-drawer {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    inset-inline-start: 0;
+    width: 272px;
+    max-width: 82vw;
+    z-index: 50;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transform: translateX(-110%);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    border-radius: 0 20px 20px 0;
+    overflow-y: auto;
+  }
+  [dir="rtl"] .mobile-drawer { transform: translateX(110%); border-radius: 20px 0 0 20px; }
+  .mobile-drawer.open { transform: translateX(0); }
+
+  /* =========================================================
+     MODALS, TOASTS, BACKUP REMINDER & PRINT ENGINE
+     ========================================================= */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(2, 6, 23, 0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+  }
+  .modal-box, .print-preview-box {
+    width: 100%;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+    border-radius: 18px;
+    padding: 16px;
+  }
+  .toast-wrap {
+    position: fixed;
+    top: 68px;
+    inset-inline-end: 14px;
+    z-index: 80;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .toast {
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.94);
+    border: 1px solid rgba(52, 211, 153, 0.55);
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+
+  #ros-backup-reminder {
+    position: fixed;
+    bottom: 78px;
+    left: 12px;
+    right: 12px;
+    z-index: 42;
+    background: rgba(15, 23, 42, 0.95);
+    color: #fef08a;
+    border: 1px solid #f59e0b;
+    border-radius: 14px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.48);
+    font-size: 12.5px;
+  }
+
+  #print-area { display: none; }
+  .print-paper {
+    background: #ffffff;
+    color: #000000;
+    padding: 12px;
+    border-radius: 10px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.28);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.45;
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+  .print-paper table { color: #000000 !important; }
+  .print-paper th, .print-paper td { border-color: #cbd5e1 !important; color: #000000 !important; }
+
+  @media print {
+    @page { margin: 6mm; size: auto; }
+    html, body {
+      background: #ffffff !important;
+      color: #000000 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      height: auto !important;
+      overflow: visible !important;
+    }
+    .sky-backdrop, #app, .bottom-nav, .mobile-drawer, .drawer-backdrop,
+    #modal-root, #print-preview-modal, .toast-wrap, #ros-backup-reminder {
+      display: none !important;
+    }
+    #print-area {
+      display: block !important;
+      position: static !important;
+      width: 100% !important;
+      max-width: 80mm !important;
+      margin: 0 auto !important;
+      padding: 6px !important;
+      background: #ffffff !important;
+      color: #000000 !important;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+      font-size: 12px !important;
+    }
+    #print-area.print-wide { max-width: 100% !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="sky-backdrop" aria-hidden="true">
+    <div class="sky-sun"></div>
+    <div class="sky-moon"></div>
+    <div class="sky-stars" id="sky-stars"></div>
+    <div class="sky-clouds" id="sky-clouds"></div>
+    <div class="sky-snow" id="sky-snow"></div>
+  </div>
+
+  <div id="app"></div>
+  <div id="modal-root"></div>
+  <div id="print-preview-modal"></div>
+  <div class="toast-wrap" id="toast-root"></div>
+  <div id="print-area"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     INDEXEDDB STORAGE ENGINE (Auto-Migrates localStorage)
+     ========================================================= */
+  const ROS_DB_NAME = 'RestaurantOS_DB';
+  const ROS_DB_VERSION = 1;
+  const ROS_STORE = 'kv_store';
+  const STATE_KEY = 'restaurantOS_state';
+  const LEGACY_KEYS = ['restaurantOS_state', 'restaurant_os_db_v4'];
+  const LAST_BACKUP_KEY = 'ros_last_backup_ts';
+  const BRAND_SIG = 'Made by ilyvantadigital · 03195753848';
+
+  let storageMode = 'IndexedDB';
+
+  function openRosDB() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) return reject(new Error('IndexedDB unavailable'));
+      const req = indexedDB.open(ROS_DB_NAME, ROS_DB_VERSION);
+      req.onupgradeneeded = (e) => {
+        const idb = e.target.result;
+        if (!idb.objectStoreNames.contains(ROS_STORE)) idb.createObjectStore(ROS_STORE);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function idbGet(key) {
+    try {
+      const idb = await openRosDB();
+      return await new Promise((resolve, reject) => {
+        const tx = idb.transaction(ROS_STORE, 'readonly');
+        const req = tx.objectStore(ROS_STORE).get(key);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function idbSet(key, value) {
+    try {
+      const idb = await openRosDB();
+      return await new Promise((resolve, reject) => {
+        const tx = idb.transaction(ROS_STORE, 'readwrite');
+        tx.objectStore(ROS_STORE).put(value, key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch (e) {
+      storageMode = 'localStorage (Fallback)';
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch (err) {}
+      return false;
+    }
+  }
+
+  const todayIso = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  const fmtPkr = (paisa) => `Rs. ${((Number(paisa) || 0) / 100).toLocaleString('en-PK', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+  const toPaisa = (rs) => Math.round((parseFloat(rs) || 0) * 100);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const uid = (p = 'id') => `${p}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+  const I18N = {
+    en: {
+      dashboard: 'Dashboard', pos: 'POS Sell', reports: 'Sales Reports', menu: 'Menu & Stock',
+      khata: 'Khata / Udhar', shifts: 'Shifts & Z-Report', logs: 'Audit Logs', settings: 'Settings',
+      home: 'Home', more: 'More', todaySales: "Today's Sales", totalOrders: 'Total Orders',
+      khataPending: 'Khata Pending', lowStock: 'Low Stock', quickActions: 'Quick Actions',
+      salesChart: '3D Animated Sales Chart', savePrint: 'Save & Print Receipt', printKot: 'Print KOT',
+      back: 'Back', print: 'Print', clearLogs: 'Clear Logs', install: 'Install App'
+    },
+    ur: {
+      dashboard: 'ڈیش بورڈ', pos: 'پی او ایس سیل', reports: 'سیلز رپورٹس', menu: 'مینو اور اسٹاک',
+      khata: 'کھاتہ / ادھار', shifts: 'شفٹس اور زیڈ رپورٹ', logs: 'آڈٹ لاگز', settings: 'سیٹنگز',
+      home: 'ہوم', more: 'مزید', todaySales: 'آج کی سیل', totalOrders: 'کل آرڈرز',
+      khataPending: 'باقی کھاتہ', lowStock: 'کم اسٹاک', quickActions: 'فوری ایکشنز',
+      salesChart: 'تھری ڈی سیلز چارٹ', savePrint: 'سیو اور پرنٹ رسید', printKot: 'پرنٹ کے او ٹی',
+      back: 'واپس', print: 'پرنٹ', clearLogs: 'لاگز صاف کریں', install: 'ایپ انسٹال'
+    }
+  };
+
+  function seedProducts() {
+    return [
+      { id: 'p1', name: 'Chicken Biryani', cat: 'Rice', pricePaisa: 45000, stock: 40, minStock: 10, unlimited: false, icon: '🍛', img: '' },
+      { id: 'p2', name: 'Zinger Burger', cat: 'Fast Food', pricePaisa: 52000, stock: 25, minStock: 8, unlimited: false, icon: '🍔', img: '' },
+      { id: 'p3', name: 'Seekh Kabab Plate', cat: 'BBQ', pricePaisa: 68000, stock: 6, minStock: 8, unlimited: false, icon: '🍢', img: '' },
+      { id: 'p4', name: 'Chicken Karahi (Half)', cat: 'Desi', pricePaisa: 145000, stock: 12, minStock: 4, unlimited: false, icon: '🥘', img: '' },
+      { id: 'p5', name: 'Garlic Naan', cat: 'Bread', pricePaisa: 7000, stock: 99, minStock: 10, unlimited: true, icon: '🫓', img: '' },
+      { id: 'p6', name: 'Doodh Patti Chai', cat: 'Drinks', pricePaisa: 12000, stock: 99, minStock: 10, unlimited: true, icon: '☕', img: '' }
+    ];
+  }
+
+  function defaultDb() {
+    return {
+      business: { name: 'Al-Madina Restaurant', phone: '0300-0000000', address: 'Main Peshawar Road' },
+      pin: '1234',
+      lang: 'en',
+      theme: 'auto',
+      products: seedProducts(),
+      orders: [],
+      customers: [
+        { id: 'c1', name: 'Bilal Khan', phone: '0311-5551234', balancePaisa: 120000, txns: [{ id: 't1', date: new Date().toISOString(), type: 'UDHAR', amountPaisa: 120000, note: 'Opening balance' }] }
+      ],
+      shifts: [],
+      logs: [{ id: uid('lg'), date: new Date().toISOString(), level: 'INFO', actor: 'System', msg: 'RestaurantOS initialized (IndexedDB)' }],
+      nextPosNo: 1001
+    };
+  }
+
+  let db = defaultDb();
+  let state = {
+    tab: 'dashboard',
+    prevTab: 'dashboard',
+    drawerOpen: false,
+    ownerUnlocked: false,
+    cart: [],
+    discountRs: 0,
+    deliveryFeeRs: 0,
+    billNote: '',
+    payMethod: 'cash',
+    selectedCustId: '',
+    cashReceivedRs: '',
+    flashProdId: '',
+    posSearch: '',
+    posCat: 'All',
+    histSearch: '',
+    reportRange: 'daily',
+    reportFrom: todayIso(),
+    reportTo: todayIso(),
+    chartDays: '7',
+    chartType: 'bars',
+    chartFrom: todayIso(),
+    chartTo: todayIso(),
+    deferredPrompt: null
+  };
+
+  function saveDb() {
+    idbSet(STATE_KEY, db);
+  }
+  function addLog(msg, level = 'INFO', actor = state.ownerUnlocked ? 'Owner' : 'Cashier') {
+    db.logs.unshift({ id: uid('lg'), date: new Date().toISOString(), level, actor, msg });
+    if (db.logs.length > 500) db.logs.length = 500;
+    saveDb();
+  }
+  const t = (k) => (I18N[db.lang] && I18N[db.lang][k]) || I18N.en[k] || k;
+
+  function toast(msg) {
+    const root = document.getElementById('toast-root');
+    if (!root) return;
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    root.appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 2400);
+  }
+
+  function applyThemeAndDir() {
+    document.documentElement.lang = db.lang;
+    document.documentElement.dir = db.lang === 'ur' ? 'rtl' : 'ltr';
+    const now = new Date();
+    const mins = now.getHours() * 60 + now.getMinutes();
+    const isDay = mins >= 360 && mins <= 1050;
+    document.body.classList.toggle('light', db.theme === 'light' || (db.theme === 'auto' && isDay));
+  }
+
+  function initSky() {
+    const stars = document.getElementById('sky-stars');
+    if (stars && !stars.children.length) {
+      for (let i = 0; i < 52; i++) {
+        const s = document.createElement('div');
+        s.className = 'star';
+        const sz = (Math.random() * 2.5 + 1.2).toFixed(1);
+        s.style.cssText = `width:${sz}px;height:${sz}px;top:${Math.random()*75}%;left:${Math.random()*100}%;--dur:${(2+Math.random()*3.5).toFixed(1)}s;--delay:${(Math.random()*3).toFixed(1)}s`;
+        stars.appendChild(s);
+      }
+    }
+    const clouds = document.getElementById('sky-clouds');
+    if (clouds && !clouds.children.length) {
+      for (let i = 0; i < 5; i++) {
+        const c = document.createElement('div');
+        c.className = 'cloud';
+        c.style.cssText = `width:${140+Math.random()*140}px;height:${38+Math.random()*28}px;top:${8+i*14}%;--dur:${42+Math.random()*35}s;--delay:-${Math.random()*40}s`;
+        clouds.appendChild(c);
+      }
+    }
+    const snow = document.getElementById('sky-snow');
+    if (snow && !snow.children.length) {
+      for (let i = 0; i < 20; i++) {
+        const f = document.createElement('div');
+        f.className = 'flake';
+        const sz = (Math.random() * 3 + 2).toFixed(1);
+        f.style.cssText = `width:${sz}px;height:${sz}px;left:${Math.random()*100}%;--dur:${(9+Math.random()*9).toFixed(1)}s;--delay:-${(Math.random()*10).toFixed(1)}s;--sway:${(Math.random()*50-25).toFixed(0)}px`;
+        snow.appendChild(f);
+      }
+    }
+  }
+
+  function setupPwa() {
+    try {
+      const iconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#0f172a"/><circle cx="96" cy="96" r="56" fill="#10b981"/><text x="96" y="114" font-size="64" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="bold">R</text></svg>';
+      const manifest = {
+        name: 'RestaurantOS',
+        short_name: 'RestaurantOS',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#0f172a',
+        theme_color: '#0f172a',
+        icons: [{ src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg), sizes: '192x192', type: 'image/svg+xml' }]
+      };
+      document.getElementById('pwa-manifest').href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+    } catch (e) {}
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      state.deferredPrompt = e;
+      render();
+    });
+  }
+
+  /* =========================================================
+     7-DAY AUTO-BACKUP REMINDER (.rosbak)
+     ========================================================= */
+  function markBackupDone() {
+    localStorage.setItem(LAST_BACKUP_KEY, String(Date.now()));
+    const bar = document.getElementById('ros-backup-reminder');
+    if (bar) bar.remove();
+  }
+
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `restaurant-os-backup-${todayIso()}.rosbak`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 300);
+    markBackupDone();
+    toast('Backup (.rosbak) downloaded');
+  }
+
+  function checkBackupReminder() {
+    const lastTs = Number(localStorage.getItem(LAST_BACKUP_KEY) || 0);
+    const daysPassed = lastTs ? (Date.now() - lastTs) / 86400000 : 99;
+    if (daysPassed < 7 || document.getElementById('ros-backup-reminder')) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'ros-backup-reminder';
+    bar.innerHTML =
+      '<span>⚠️ <strong>Backup Reminder:</strong> Save a <code>.rosbak</code> backup to keep your offline data safe.</span>' +
+      '<div class="row" style="flex-wrap:nowrap;gap:6px">' +
+      '<button class="btn-sm btn-gold" id="btn-br-now">Backup</button>' +
+      '<button class="btn-sm" id="btn-br-close" aria-label="Dismiss">×</button>' +
+      '</div>';
+    document.body.appendChild(bar);
+    bar.querySelector('#btn-br-now').onclick = exportBackup;
+    bar.querySelector('#btn-br-close').onclick = () => bar.remove();
+  }
+
+  /* =========================================================
+     DATA & REPORT HELPERS
+     ========================================================= */
+  function getFilteredOrders(range, from, to) {
+    const now = new Date();
+    const today = todayIso();
+    return db.orders.filter(o => {
+      const d = o.date.slice(0, 10);
+      if (range === 'daily') return d === today;
+      if (range === 'weekly') return (now - new Date(o.date)) / 86400000 <= 7;
+      if (range === 'monthly') return d.slice(0, 7) === today.slice(0, 7);
+      if (range === 'yearly') return d.slice(0, 4) === today.slice(0, 4);
+      if (range === 'custom') return (!from || d >= from) && (!to || d <= to);
+      return true;
+    });
+  }
+
+  function getChartSeries() {
+    let days = [];
+    if (state.chartDays === 'custom' && state.chartFrom && state.chartTo) {
+      const start = new Date(state.chartFrom + 'T00:00:00');
+      const end = new Date(state.chartTo + 'T00:00:00');
+      for (let d = new Date(start); d <= end && days.length < 31; d.setDate(d.getDate() + 1)) {
+        days.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+      }
+    } else {
+      const n = parseInt(state.chartDays, 10) || 7;
+      for (let i = n - 1; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        days.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+      }
+    }
+    return days.map(day => {
+      const sum = db.orders.filter(o => !o.voided && o.date.slice(0, 10) === day).reduce((s, o) => s + o.totalPaisa, 0);
+      return { day, lbl: day.slice(5), paisa: sum };
+    });
+  }
+
+  function cartTotals() {
+    const subPaisa = state.cart.reduce((s, it) => s + it.pricePaisa * it.qty, 0);
+    const discPaisa = Math.max(0, toPaisa(state.discountRs));
+    const delPaisa = Math.max(0, toPaisa(state.deliveryFeeRs));
+    const totalPaisa = Math.max(0, subPaisa - discPaisa + delPaisa);
+    const cashInPaisa = toPaisa(state.cashReceivedRs);
+    const changePaisa = Math.max(0, cashInPaisa - totalPaisa);
+    return { subPaisa, discPaisa, delPaisa, totalPaisa, cashInPaisa, changePaisa };
+  }
+
+  /* =========================================================
+     IN-PLACE SEARCH FILTERS (Zero Focus Loss)
+     ========================================================= */
+  function filterPosCardsInPlace() {
+    const q = String(state.posSearch || '').trim().toLowerCase();
+    const cat = String(state.posCat || 'All').toLowerCase();
+    const cards = document.querySelectorAll('#pos-products-grid .prod-card');
+    cards.forEach(card => {
+      const name = card.getAttribute('data-name') || '';
+      const ccat = card.getAttribute('data-cat') || '';
+      const catOk = cat === 'all' || ccat === cat;
+      const qOk = !q || name.includes(q) || ccat.includes(q);
+      card.style.display = (catOk && qOk) ? '' : 'none';
+    });
+  }
+
+  function filterHistoryRowsInPlace() {
+    const q = String(state.histSearch || '').trim().toLowerCase();
+    const rows = document.querySelectorAll('#hist-tbody tr.hist-row');
+    rows.forEach(row => {
+      const posNo = row.getAttribute('data-posno') || '';
+      const cust = row.getAttribute('data-cust') || '';
+      row.style.display = (!q || posNo.includes(q) || cust.includes(q)) ? '' : 'none';
+    });
+  }
+
+  /* =========================================================
+     3-LAYER PRINT PREVIEW & FALLBACK ENGINE
+     ========================================================= */
+  let _lastPrintJob = { title: 'Print', html: '', filename: 'print.html', isWide: false };
+
+  function closePrintPreview() {
+    const ppm = document.getElementById('print-preview-modal');
+    if (ppm) ppm.innerHTML = '';
+    const pa = document.getElementById('print-area');
+    if (pa) {
+      pa.innerHTML = '';
+      pa.className = '';
+    }
+    document.body.style.pointerEvents = '';
+    document.body.style.overflow = '';
+  }
+
+  function buildStandalonePrintDoc(title, html, isWide) {
+    const maxW = isWide ? '920px' : '80mm';
+    const printMaxW = isWide ? '100%' : '80mm';
+    return '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1.0">' +
+      '<title>' + esc(title) + '</title><style>' +
+      'body{margin:0;padding:12px;background:#f1f5f9;color:#000;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.45}' +
+      '.sheet{background:#fff;margin:0 auto;padding:12px;max-width:' + maxW + ';box-shadow:0 4px 16px rgba(0,0,0,.15)}' +
+      '.noprint{text-align:center;margin-bottom:12px}' +
+      '.noprint button{padding:8px 18px;font-size:13px;font-weight:700;border:none;border-radius:8px;background:#059669;color:#fff;cursor:pointer}' +
+      'table{width:100%;border-collapse:collapse}' +
+      'th,td{padding:4px 3px;border-bottom:1px solid #cbd5e1}' +
+      '@media print{body{background:#fff;padding:0}.sheet{box-shadow:none;max-width:' + printMaxW + ';padding:4px}.noprint{display:none!important}}' +
+      '</style></head><body><div class="noprint"><button onclick="window.print()">🖨 Print Now</button></div>' +
+      '<div class="sheet">' + html + '</div></body></html>';
+  }
+
+  function openPrintPreview(title, html, filename, isWide) {
+    const wide = Boolean(isWide);
+    _lastPrintJob = { title, html, filename: filename || ('restaurantos-' + todayIso() + '.html'), isWide: wide };
+    const root = document.getElementById('print-preview-modal');
+    if (!root) return;
+    root.innerHTML =
+      '<div class="modal-backdrop" data-action="close-pp-bg">' +
+        '<div class="print-preview-box" style="max-width:' + (wide ? '760px' : '420px') + '" onclick="event.stopPropagation()">' +
+          '<div class="row between" style="margin-bottom:10px">' +
+            '<strong>🖨 ' + esc(title) + '</strong>' +
+            '<button class="btn-sm" data-action="close-pp" aria-label="Close">✕</button>' +
+          '</div>' +
+          '<div class="print-paper">' + html + '</div>' +
+          '<div class="row" style="justify-content:flex-end;margin-top:12px">' +
+            '<button class="btn-sm btn-emerald" data-action="pp-print-now">🖨 Print Now</button>' +
+            '<button class="btn-sm" data-action="pp-open-tab">↗ Open Print Tab</button>' +
+            '<button class="btn-sm btn-gold" data-action="pp-save-html">⬇ Save File (.html)</button>' +
+            '<button class="btn-sm" data-action="close-pp">← Close / Back</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function receiptHtml(o) {
+    const itemsRows = o.items.map(i =>
+      '<tr><td style="text-align:left">' + esc(i.name) + '</td>' +
+      '<td style="text-align:center">' + i.qty + '</td>' +
+      '<td style="text-align:right">' + fmtPkr(i.pricePaisa * i.qty) + '</td></tr>'
+    ).join('');
+    return '<div style="text-align:center">' +
+      '<div style="font-size:15px;font-weight:bold">' + esc(db.business.name) + '</div>' +
+      '<div style="font-size:11px">' + esc(db.business.address) + '</div>' +
+      '<div style="font-size:11px">Tel: ' + esc(db.business.phone) + '</div>' +
+      '<hr style="border:none;border-top:1px dashed #000;margin:6px 0">' +
+      '<div style="display:flex;justify-content:space-between"><span><strong>' + esc(o.posNo) + '</strong>' + (o.voided ? ' [VOID]' : '') + '</span><span>' + esc(String(o.payMethod || '').toUpperCase()) + '</span></div>' +
+      '<div style="text-align:left;font-size:11px">' + new Date(o.date).toLocaleString('en-PK') + '</div>' +
+      (o.custName ? '<div style="text-align:left;font-size:11px">Customer: <strong>' + esc(o.custName) + '</strong></div>' : '') +
+      '<hr style="border:none;border-top:1px dashed #000;margin:6px 0">' +
+      '<table style="width:100%;font-size:11px">' +
+        '<thead><tr><th style="text-align:left">Item</th><th style="text-align:center">Qty</th><th style="text-align:right">Amt</th></tr></thead>' +
+        '<tbody>' + itemsRows + '</tbody>' +
+      '</table>' +
+      '<hr style="border:none;border-top:1px dashed #000;margin:6px 0">' +
+      '<div style="display:flex;justify-content:space-between"><span>Subtotal</span><span>' + fmtPkr(o.subPaisa) + '</span></div>' +
+      (o.discPaisa ? '<div style="display:flex;justify-content:space-between"><span>Discount</span><span>- ' + fmtPkr(o.discPaisa) + '</span></div>' : '') +
+      (o.delPaisa ? '<div style="display:flex;justify-content:space-between"><span>Delivery</span><span>+ ' + fmtPkr(o.delPaisa) + '</span></div>' : '') +
+      '<div style="display:flex;justify-content:space-between;font-size:14px;font-weight:bold;margin-top:4px"><span>TOTAL</span><span>' + fmtPkr(o.totalPaisa) + '</span></div>' +
+      (o.cashInPaisa ? '<div style="display:flex;justify-content:space-between"><span>Cash Recv</span><span>' + fmtPkr(o.cashInPaisa) + '</span></div><div style="display:flex;justify-content:space-between"><span>Change</span><span>' + fmtPkr(o.changePaisa) + '</span></div>' : '') +
+      (o.note ? '<div style="text-align:left;margin-top:4px;font-size:11px">Note: ' + esc(o.note) + '</div>' : '') +
+      '<hr style="border:none;border-top:1px dashed #000;margin:8px 0">' +
+      '<div style="font-size:11px">Thank you for your visit!</div>' +
+      '<div style="font-size:10px;font-weight:bold;margin-top:4px">' + esc(BRAND_SIG) + '</div>' +
+    '</div>';
+  }
+
+  function kotHtml(billNo, items, note) {
+    const rows = items.map(i =>
+      '<tr><td style="padding:5px 0;font-weight:700;font-size:15px">' + esc(i.name) + '</td>' +
+      '<td style="padding:5px 0;text-align:right;font-weight:700;font-size:16px">x' + i.qty + '</td></tr>'
+    ).join('');
+    return '<div style="font-family:monospace;max-width:76mm;margin:0 auto;color:#000">' +
+      '<h2 style="text-align:center;margin:0 0 4px">*** KITCHEN KOT ***</h2>' +
+      '<div style="text-align:center;font-size:12px;margin-bottom:8px">' + esc(billNo) + ' | ' + new Date().toLocaleTimeString('en-PK') + '</div>' +
+      '<div style="border-top:1px dashed #000;border-bottom:1px dashed #000;padding:6px 0">' +
+        '<table style="width:100%;border-collapse:collapse">' + rows + '</table>' +
+      '</div>' +
+      (note ? '<p style="font-size:13px;margin:8px 0 0"><strong>Note:</strong> ' + esc(note) + '</p>' : '') +
+      '<p style="text-align:center;font-size:10px;margin-top:12px;font-weight:bold">' + esc(BRAND_SIG) + '</p>' +
+    '</div>';
+  }
+
+  /* =========================================================
+     MODALS
+     ========================================================= */
+  function openModal(html) {
+    document.getElementById('modal-root').innerHTML =
+      '<div class="modal-backdrop" data-action="close-modal-bg"><div class="modal-box" onclick="event.stopPropagation()">' + html + '</div></div>';
+  }
+  function closeModal() { document.getElementById('modal-root').innerHTML = ''; }
+
+  function openOwnerModal() {
+    if (state.ownerUnlocked) {
+      openModal(
+        '<h3 style="margin:0 0 10px">🔓 Owner Controls</h3>' +
+        '<p style="font-size:12.5px;color:var(--text-muted)">Owner mode is unlocked. Safe Reset restores starter menu/cart while <strong>keeping all Sales History, Khata, and Audit Logs</strong> safe.</p>' +
+        '<div class="row" style="margin-top:12px">' +
+          '<button class="btn-gold" data-action="safe-reset">♻ Safe Reset (Keep History)</button>' +
+          '<button class="btn-ruby" data-action="owner-lock">🔒 Lock Owner</button>' +
+          '<button data-action="close-modal">Close</button>' +
+        '</div>'
+      );
+    } else {
+      openModal(
+        '<h3 style="margin:0 0 8px">🔒 Owner Login</h3>' +
+        '<p style="font-size:12px;color:var(--text-muted);margin:0 0 10px">Enter Owner PIN (default: <strong>1234</strong>)</p>' +
+        '<input type="password" id="owner-pin-inp" placeholder="PIN" inputmode="numeric">' +
+        '<div class="row" style="margin-top:12px;justify-content:flex-end">' +
+          '<button data-action="close-modal">Cancel</button>' +
+          '<button class="btn-emerald" data-action="owner-unlock">Unlock</button>' +
+        '</div>'
+      );
+    }
+  }
+
+  /* =========================================================
+     VIEWS (Clean String Concatenation — Zero Unescaped Literals)
+     ========================================================= */
+  function viewDashboard() {
+    const todayOrders = db.orders.filter(o => !o.voided && o.date.slice(0, 10) === todayIso());
+    const todayTotal = todayOrders.reduce((s, o) => s + o.totalPaisa, 0);
+    const activeAll = db.orders.filter(o => !o.voided).length;
+    const khataTotal = db.customers.reduce((s, c) => s + (c.balancePaisa || 0), 0);
+    const lowItems = db.products.filter(p => !p.unlimited && p.stock <= (p.minStock || 5)).length;
+
+    const series = getChartSeries();
+    const maxP = Math.max(...series.map(x => x.paisa), 100);
+
+    let chartBody = '';
+    if (state.chartType === 'bars') {
+      const barsHtml = series.map(pt => {
+        const h = pt.paisa > 0 ? Math.max(8, Math.round((pt.paisa / maxP) * 145)) : 4;
+        const valText = pt.paisa > 0 ? String(Math.round(pt.paisa / 100)) : '';
+        return '<div class="bar-col">' +
+          '<div class="bar-val">' + valText + '</div>' +
+          '<div class="bar-3d ' + (pt.paisa === 0 ? 'bar-zero' : '') + '" style="height:' + h + 'px" title="' + esc(pt.day + ': ' + fmtPkr(pt.paisa)) + '"></div>' +
+          '<div class="bar-lbl">' + esc(pt.lbl) + '</div>' +
+        '</div>';
+      }).join('');
+      chartBody = '<div class="chart-stage"><div class="chart-gridlines"><div></div><div></div><div></div><div></div></div>' + barsHtml + '</div>';
+    } else {
+      const w = Math.max(300, series.length * 44), h = 190, pad = 24;
+      const pts = series.map((pt, i) => {
+        const x = series.length === 1 ? w / 2 : pad + (i / (series.length - 1)) * (w - pad * 2);
+        const y = h - pad - ((pt.paisa / maxP) * (h - pad * 2));
+        return x + ',' + y;
+      }).join(' ');
+      const dots = series.map((pt, i) => {
+        const x = series.length === 1 ? w / 2 : pad + (i / (series.length - 1)) * (w - pad * 2);
+        const y = h - pad - ((pt.paisa / maxP) * (h - pad * 2));
+        return '<circle cx="' + x + '" cy="' + y + '" r="4.5" fill="#fde047" />' +
+          '<text x="' + x + '" y="' + (h - 6) + '" font-size="9" fill="currentColor" text-anchor="middle">' + esc(pt.lbl) + '</text>';
+      }).join('');
+      chartBody = '<div class="chart-stage" style="display:block"><svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:170px">' +
+        '<polyline fill="none" stroke="#34d399" stroke-width="3" points="' + pts + '" />' + dots + '</svg></div>';
+    }
+
+    const customDateRow = state.chartDays === 'custom'
+      ? '<div class="row" style="margin-bottom:10px">' +
+          '<input type="date" id="chart-from" value="' + esc(state.chartFrom) + '" style="max-width:160px">' +
+          '<input type="date" id="chart-to" value="' + esc(state.chartTo) + '" style="max-width:160px">' +
+          '<button class="btn-sm btn-emerald" data-action="apply-chart-custom">Apply</button>' +
+        '</div>'
+      : '';
+
+    return '<div class="grid-kpi">' +
+      '<div class="card kpi-card" data-action="nav" data-val="reports">' +
+        '<div class="kpi-sub">💰 ' + t('todaySales') + '</div>' +
+        '<div class="kpi-val" style="color:#34d399">' + fmtPkr(todayTotal) + '</div>' +
+        '<div class="kpi-sub">Tap for full report →</div>' +
+      '</div>' +
+      '<div class="card kpi-card" data-action="nav" data-val="reports">' +
+        '<div class="kpi-sub">🧾 ' + t('totalOrders') + '</div>' +
+        '<div class="kpi-val">' + todayOrders.length + ' <span style="font-size:12px;color:var(--text-dim)">/ ' + activeAll + ' active</span></div>' +
+        '<div class="kpi-sub">POS history →</div>' +
+      '</div>' +
+      '<div class="card kpi-card" data-action="nav" data-val="khata">' +
+        '<div class="kpi-sub">📒 ' + t('khataPending') + '</div>' +
+        '<div class="kpi-val" style="color:#fbbf24">' + fmtPkr(khataTotal) + '</div>' +
+        '<div class="kpi-sub">' + db.customers.length + ' customers →</div>' +
+      '</div>' +
+      '<div class="card kpi-card" data-action="nav" data-val="menu">' +
+        '<div class="kpi-sub">⚠️ ' + t('lowStock') + '</div>' +
+        '<div class="kpi-val" style="color:' + (lowItems > 0 ? '#f87171' : '#34d399') + '">' + lowItems + '</div>' +
+        '<div class="kpi-sub">Manage inventory →</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="card" style="margin-bottom:14px">' +
+      '<div class="row between" style="margin-bottom:10px">' +
+        '<strong style="font-size:15px">⚡ ' + t('quickActions') + '</strong>' +
+        '<span class="badge badge-emerald">' + esc(storageMode) + '</span>' +
+      '</div>' +
+      '<div class="grid-qa">' +
+        '<div class="qa-card" data-action="nav" data-val="pos"><div class="qa-ico">🛒</div><div><div style="font-weight:800">New POS Sale</div><div class="kpi-sub">Billing, KOT &amp; receipt</div></div></div>' +
+        '<div class="qa-card" data-action="nav" data-val="reports"><div class="qa-ico">📊</div><div><div style="font-weight:800">Sales Reports</div><div class="kpi-sub">Daily / Custom / Void</div></div></div>' +
+        '<div class="qa-card" data-action="nav" data-val="menu"><div class="qa-ico">🍽️</div><div><div style="font-weight:800">Menu &amp; Stock</div><div class="kpi-sub">Add / Auto-stock</div></div></div>' +
+        '<div class="qa-card" data-action="nav" data-val="khata"><div class="qa-ico">📒</div><div><div style="font-weight:800">Khata / Udhar</div><div class="kpi-sub">Ledger &amp; payments</div></div></div>' +
+        '<div class="qa-card" data-action="nav" data-val="shifts"><div class="qa-ico">⏱️</div><div><div style="font-weight:800">Shifts &amp; Z-Report</div><div class="kpi-sub">Cash drawer</div></div></div>' +
+        '<div class="qa-card" data-action="nav" data-val="logs"><div class="qa-ico">🛡️</div><div><div style="font-weight:800">Audit Logs</div><div class="kpi-sub">Owner activity</div></div></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="card">' +
+      '<div class="row between" style="margin-bottom:10px">' +
+        '<strong style="font-size:15px">📈 ' + t('salesChart') + '</strong>' +
+        '<div class="row">' +
+          '<button class="btn-sm ' + (state.chartDays === '7' ? 'btn-sky' : '') + '" data-action="chart-days" data-val="7">7D</button>' +
+          '<button class="btn-sm ' + (state.chartDays === '14' ? 'btn-sky' : '') + '" data-action="chart-days" data-val="14">14D</button>' +
+          '<button class="btn-sm ' + (state.chartDays === '30' ? 'btn-sky' : '') + '" data-action="chart-days" data-val="30">30D</button>' +
+          '<button class="btn-sm ' + (state.chartDays === 'custom' ? 'btn-sky' : '') + '" data-action="chart-days" data-val="custom">Custom</button>' +
+          '<button class="btn-sm ' + (state.chartType === 'bars' ? 'btn-emerald' : '') + '" data-action="chart-type" data-val="bars">3D Bars</button>' +
+          '<button class="btn-sm ' + (state.chartType === 'line' ? 'btn-emerald' : '') + '" data-action="chart-type" data-val="line">Line</button>' +
+          '<button class="btn-sm btn-gold" data-action="print-chart">🖨 ' + t('print') + '</button>' +
+        '</div>' +
+      '</div>' +
+      customDateRow +
+      chartBody +
+    '</div>';
+  }
+
+  function viewPos() {
+    const cats = ['All', ...new Set(db.products.map(p => p.cat || 'General'))];
+    const q = String(state.posSearch || '').trim().toLowerCase();
+    const cat = String(state.posCat || 'All').toLowerCase();
+    const totals = cartTotals();
+
+    const catButtons = cats.map(c =>
+      '<button class="btn-sm ' + (state.posCat === c ? 'btn-sky' : '') + '" data-action="pos-cat" data-val="' + esc(c) + '">' + esc(c) + '</button>'
+    ).join('');
+
+    const prodCards = db.products.map(p => {
+      const inCart = state.cart.find(c => c.id === p.id);
+      const pName = String(p.name || '').toLowerCase();
+      const pCat = String(p.cat || 'General').toLowerCase();
+      const hidden = !((cat === 'all' || pCat === cat) && (!q || pName.includes(q) || pCat.includes(q)));
+      const mediaHtml = p.img
+        ? '<img src="' + p.img + '" class="prod-img" alt="' + esc(p.name) + '">'
+        : '<div class="prod-img">' + esc(p.icon || '🍲') + '</div>';
+      const badgeHtml = inCart ? '<div class="prod-badge">' + inCart.qty + '× Added</div>' : '';
+
+      return '<div class="prod-card ' + (state.flashProdId === p.id ? 'flash' : '') + '"' +
+        ' data-action="add-cart" data-id="' + esc(p.id) + '"' +
+        ' data-name="' + esc(pName) + '" data-cat="' + esc(pCat) + '"' +
+        (hidden ? ' style="display:none"' : '') + '>' +
+        badgeHtml +
+        mediaHtml +
+        '<div style="font-weight:800;font-size:12.5px">' + esc(p.name) + '</div>' +
+        '<div class="row between">' +
+          '<span style="color:#34d399;font-weight:800;font-size:12px">' + fmtPkr(p.pricePaisa) + '</span>' +
+          '<span class="kpi-sub">' + (p.unlimited ? '∞' : p.stock + ' left') + '</span>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    let cartSection = '';
+    if (!state.cart.length) {
+      cartSection = '<div style="text-align:center;padding:24px;color:var(--text-dim)">Tap any menu item to add to bill</div>';
+    } else {
+      const cartRows = state.cart.map(c =>
+        '<div class="row between" style="padding:6px 8px;border-radius:10px;background:rgba(255,255,255,0.06)">' +
+          '<div>' +
+            '<div style="font-weight:700;font-size:12.5px">' + esc(c.name) + '</div>' +
+            '<div class="kpi-sub">' + fmtPkr(c.pricePaisa) + ' × ' + c.qty + ' = <strong>' + fmtPkr(c.pricePaisa * c.qty) + '</strong></div>' +
+          '</div>' +
+          '<div class="row" style="gap:4px">' +
+            '<button class="btn-sm" data-action="qty-dec" data-id="' + esc(c.id) + '">−</button>' +
+            '<button class="btn-sm" data-action="qty-inc" data-id="' + esc(c.id) + '">+</button>' +
+          '</div>' +
+        '</div>'
+      ).join('');
+
+      let payDetails = '';
+      if (state.payMethod === 'udhar') {
+        const custOpts = db.customers.map(c =>
+          '<option value="' + esc(c.id) + '" ' + (state.selectedCustId === c.id ? 'selected' : '') + '>' + esc(c.name) + ' (' + fmtPkr(c.balancePaisa) + ')</option>'
+        ).join('');
+        payDetails = '<div style="margin-bottom:8px">' +
+          '<div class="row between"><label class="fld">Udhar Customer</label><button class="btn-sm" data-action="new-cust-modal">+ New</button></div>' +
+          '<select id="pos-cust"><option value="">-- Select Customer --</option>' + custOpts + '</select>' +
+        '</div>';
+      } else {
+        const chips = [500, 1000, 2000, 5000].map(v =>
+          '<button class="btn-sm" data-action="cash-chip" data-val="' + v + '">' + v + '</button>'
+        ).join('');
+        payDetails = '<div style="margin-bottom:8px">' +
+          '<label class="fld">' + (state.payMethod === 'card' ? 'Card Paid (PKR)' : 'Cash Received (PKR)') + '</label>' +
+          '<input type="number" id="pos-cash" value="' + esc(state.cashReceivedRs) + '" placeholder="0">' +
+          '<div class="row" style="margin-top:6px;gap:4px">' + chips + '</div>' +
+        '</div>';
+      }
+
+      cartSection =
+        '<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">' + cartRows + '</div>' +
+        '<div class="row" style="margin-bottom:8px">' +
+          '<div style="flex:1"><label class="fld">Discount (PKR)</label><input type="number" id="pos-disc" value="' + esc(state.discountRs) + '" min="0"></div>' +
+          '<div style="flex:1.2"><label class="fld">Delivery Fee (PKR)</label>' +
+            '<div class="row" style="gap:4px;flex-wrap:nowrap">' +
+              '<button class="btn-sm" data-action="del-step" data-val="-50">-50</button>' +
+              '<input type="number" id="pos-del" value="' + esc(state.deliveryFeeRs) + '" min="0" style="text-align:center">' +
+              '<button class="btn-sm" data-action="del-step" data-val="50">+50</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="margin-bottom:8px"><label class="fld">Bill Description / Note</label>' +
+          '<input type="text" id="pos-note" value="' + esc(state.billNote) + '" placeholder="e.g. Table 4, Extra spicy"></div>' +
+        '<div class="row" style="margin-bottom:8px">' +
+          '<button class="btn-sm ' + (state.payMethod === 'cash' ? 'btn-emerald' : '') + '" data-action="pay-method" data-val="cash">💵 Cash</button>' +
+          '<button class="btn-sm ' + (state.payMethod === 'card' ? 'btn-sky' : '') + '" data-action="pay-method" data-val="card">💳 Card</button>' +
+          '<button class="btn-sm ' + (state.payMethod === 'udhar' ? 'btn-gold' : '') + '" data-action="pay-method" data-val="udhar">📒 Udhar</button>' +
+          '<button class="btn-sm ' + (state.payMethod === 'delivery' ? 'btn-sky' : '') + '" data-action="pay-method" data-val="delivery">🛵 Delivery</button>' +
+        '</div>' +
+        payDetails +
+        '<div style="padding:10px;border-radius:12px;background:rgba(16,185,129,0.14);border:1px solid rgba(52,211,153,0.4);margin-bottom:10px">' +
+          '<div class="row between"><span>Subtotal</span><span>' + fmtPkr(totals.subPaisa) + '</span></div>' +
+          (totals.discPaisa ? '<div class="row between"><span>Discount</span><span>- ' + fmtPkr(totals.discPaisa) + '</span></div>' : '') +
+          (totals.delPaisa ? '<div class="row between"><span>Delivery</span><span>+ ' + fmtPkr(totals.delPaisa) + '</span></div>' : '') +
+          '<div class="row between" style="font-size:16px;font-weight:800;margin-top:4px"><span>TOTAL</span><span style="color:#34d399">' + fmtPkr(totals.totalPaisa) + '</span></div>' +
+          (totals.cashInPaisa > 0 ? '<div class="row between" style="font-size:12px;margin-top:2px"><span>Change</span><strong>' + fmtPkr(totals.changePaisa) + '</strong></div>' : '') +
+        '</div>' +
+        '<div class="row" style="flex-wrap:nowrap">' +
+          '<button class="btn-gold" style="flex:0.85" data-action="print-kot">🍳 ' + t('printKot') + '</button>' +
+          '<button class="btn-emerald" id="btn-save-print" style="flex:1.4" data-action="complete-sale">🖨 ' + t('savePrint') + '</button>' +
+        '</div>';
+    }
+
+    const cartCount = state.cart.reduce((s, c) => s + c.qty, 0);
+    return '<div class="grid-pos">' +
+      '<div class="card">' +
+        '<div class="row between" style="margin-bottom:10px">' +
+          '<strong>🍽️ Menu Items <span class="kpi-sub">(Press / to search)</span></strong>' +
+          '<input type="search" id="pos-search" placeholder="Search item..." value="' + esc(state.posSearch) + '" style="max-width:200px">' +
+        '</div>' +
+        '<div class="row" style="margin-bottom:10px;gap:5px">' + catButtons + '</div>' +
+        '<div class="grid-products" id="pos-products-grid">' + prodCards + '</div>' +
+      '</div>' +
+      '<div class="card">' +
+        '<div class="row between" style="margin-bottom:10px">' +
+          '<strong>🛒 Current Bill (' + cartCount + ')</strong>' +
+          (state.cart.length ? '<button class="btn-sm btn-ruby" data-action="clear-cart">Clear</button>' : '') +
+        '</div>' +
+        cartSection +
+      '</div>' +
+    '</div>';
+  }
+
+  function viewReports() {
+    const raw = getFilteredOrders(state.reportRange, state.reportFrom, state.reportTo);
+    const q = String(state.histSearch || '').trim().toLowerCase();
+    const active = raw.filter(o => !o.voided);
+    const total = active.reduce((s, o) => s + o.totalPaisa, 0);
+    const cash = active.filter(o => o.payMethod === 'cash' || o.payMethod === 'delivery').reduce((s, o) => s + o.totalPaisa, 0);
+    const card = active.filter(o => o.payMethod === 'card').reduce((s, o) => s + o.totalPaisa, 0);
+    const udhar = active.filter(o => o.payMethod === 'udhar').reduce((s, o) => s + o.totalPaisa, 0);
+
+    const rangeBtns = ['daily', 'weekly', 'monthly', 'yearly', 'custom'].map(r =>
+      '<button class="btn-sm ' + (state.reportRange === r ? 'btn-sky' : '') + '" data-action="report-range" data-val="' + r + '">' + r.toUpperCase() + '</button>'
+    ).join('');
+
+    const customFilter = state.reportRange === 'custom'
+      ? '<div class="row" style="margin-bottom:10px">' +
+          '<input type="date" id="rep-from" value="' + esc(state.reportFrom) + '" style="max-width:160px">' +
+          '<input type="date" id="rep-to" value="' + esc(state.reportTo) + '" style="max-width:160px">' +
+          '<button class="btn-sm btn-emerald" data-action="apply-rep-custom">Filter</button>' +
+        '</div>'
+      : '';
+
+    const tbodyRows = !raw.length
+      ? '<tr><td colspan="6" style="text-align:center;color:var(--text-dim);padding:18px">No orders found</td></tr>'
+      : raw.map(o => {
+          const pNo = String(o.posNo || '').toLowerCase();
+          const cNm = String(o.custName || 'walk-in').toLowerCase();
+          const hidden = q && !pNo.includes(q) && !cNm.includes(q);
+          const payBadge = o.payMethod === 'udhar' ? 'badge-gold' : (o.payMethod === 'card' ? 'badge-sky' : 'badge-emerald');
+          return '<tr class="hist-row ' + (o.voided ? 'row-void' : '') + '" data-posno="' + esc(pNo) + '" data-cust="' + esc(cNm) + '"' + (hidden ? ' style="display:none"' : '') + '>' +
+            '<td><strong>' + esc(o.posNo) + '</strong> ' + (o.voided ? '<span class="badge-void">VOID</span>' : '') + '</td>' +
+            '<td>' + new Date(o.date).toLocaleString('en-PK') + '</td>' +
+            '<td>' + esc(o.custName || 'Walk-in') + '</td>' +
+            '<td><span class="badge ' + payBadge + '">' + esc(o.payMethod) + '</span></td>' +
+            '<td><strong>' + fmtPkr(o.totalPaisa) + '</strong></td>' +
+            '<td>' +
+              '<button class="btn-sm" data-action="order-details" data-id="' + esc(o.id) + '">Details</button> ' +
+              '<button class="btn-sm btn-gold" data-action="reprint-sale" data-id="' + esc(o.id) + '">🖨</button> ' +
+              (!o.voided ? '<button class="btn-sm btn-ruby" data-action="void-order-modal" data-id="' + esc(o.id) + '">Void</button>' : '') +
+            '</td>' +
+          '</tr>';
+        }).join('');
+
+    return '<div class="card" style="margin-bottom:12px">' +
+      '<div class="row between" style="margin-bottom:10px">' +
+        '<div class="row">' +
+          '<button class="btn-sm" data-action="nav-back">← ' + t('back') + '</button>' +
+          '<strong>📊 ' + t('reports') + '</strong>' +
+        '</div>' +
+        '<button class="btn-sm btn-gold" data-action="print-sales-report">🖨 Print / Save PDF</button>' +
+      '</div>' +
+      '<div class="row" style="margin-bottom:10px">' + rangeBtns +
+        '<input type="search" id="hist-search" placeholder="Search POS #..." value="' + esc(state.histSearch) + '" style="max-width:170px">' +
+      '</div>' +
+      customFilter +
+      '<div class="grid-kpi" style="margin-bottom:0">' +
+        '<div class="card"><div class="kpi-sub">Net Sales (' + active.length + ' active)</div><div class="kpi-val" style="color:#34d399">' + fmtPkr(total) + '</div></div>' +
+        '<div class="card"><div class="kpi-sub">Cash / Delivery</div><div class="kpi-val">' + fmtPkr(cash) + '</div></div>' +
+        '<div class="card"><div class="kpi-sub">💳 Card</div><div class="kpi-val" style="color:#38bdf8">' + fmtPkr(card) + '</div></div>' +
+        '<div class="card"><div class="kpi-sub">Udhar</div><div class="kpi-val" style="color:#fbbf24">' + fmtPkr(udhar) + '</div></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="tbl-wrap"><table>' +
+      '<thead><tr><th>POS #</th><th>Date</th><th>Customer</th><th>Pay</th><th>Total</th><th>Action</th></tr></thead>' +
+      '<tbody id="hist-tbody">' + tbodyRows + '</tbody>' +
+    '</table></div>';
+  }
+
+  function viewMenu() {
+    const rows = db.products.map(p => {
+      const thumb = p.img
+        ? '<img src="' + p.img + '" style="width:34px;height:34px;border-radius:8px;object-fit:cover">'
+        : '<span>' + esc(p.icon || '🍲') + '</span>';
+      const stockCell = p.unlimited
+        ? '<span class="badge badge-emerald">Unlimited</span>'
+        : (p.stock <= (p.minStock || 5) ? '<span class="badge badge-ruby">' + p.stock + ' Low</span>' : String(p.stock));
+      return '<tr>' +
+        '<td><div class="row">' + thumb + '<strong>' + esc(p.name) + '</strong></div></td>' +
+        '<td>' + esc(p.cat) + '</td>' +
+        '<td>' + fmtPkr(p.pricePaisa) + '</td>' +
+        '<td>' + stockCell + '</td>' +
+        '<td><button class="btn-sm" data-action="edit-prod" data-id="' + esc(p.id) + '">Edit</button> <button class="btn-sm btn-ruby" data-action="del-prod" data-id="' + esc(p.id) + '">Del</button></td>' +
+      '</tr>';
+    }).join('');
+
+    return '<div class="card" style="margin-bottom:12px">' +
+      '<div class="row between">' +
+        '<div class="row">' +
+          '<button class="btn-sm" data-action="nav-back">← ' + t('back') + '</button>' +
+          '<strong>🍽️ ' + t('menu') + '</strong>' +
+        '</div>' +
+        '<div class="row">' +
+          '<button class="btn-sm btn-gold" data-action="auto-stock">♻ Run Daily Auto-Stock</button>' +
+          '<button class="btn-sm btn-emerald" data-action="add-prod-modal">+ Add Item</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="tbl-wrap"><table>' +
+      '<thead><tr><th>Item</th><th>Category</th><th>Price</th><th>Stock</th><th>Actions</th></tr></thead>' +
+      '<tbody>' + rows + '</tbody>' +
+    '</table></div>';
+  }
+
+  function viewKhata() {
+    const rows = !db.customers.length
+      ? '<tr><td colspan="4" style="text-align:center;color:var(--text-dim)">No customers</td></tr>'
+      : db.customers.map(c =>
+          '<tr>' +
+            '<td><strong>' + esc(c.name) + '</strong></td>' +
+            '<td>' + esc(c.phone) + '</td>' +
+            '<td><strong style="color:' + (c.balancePaisa > 0 ? '#fbbf24' : '#34d399') + '">' + fmtPkr(c.balancePaisa) + '</strong></td>' +
+            '<td>' +
+              '<button class="btn-sm btn-emerald" data-action="khata-pay" data-id="' + esc(c.id) + '">+ Pay</button> ' +
+              '<button class="btn-sm btn-gold" data-action="print-stmt" data-id="' + esc(c.id) + '">🖨 Statement</button>' +
+            '</td>' +
+          '</tr>'
+        ).join('');
+
+    return '<div class="card" style="margin-bottom:12px">' +
+      '<div class="row between">' +
+        '<div class="row">' +
+          '<button class="btn-sm" data-action="nav-back">← ' + t('back') + '</button>' +
+          '<strong>📒 ' + t('khata') + '</strong>' +
+        '</div>' +
+        '<button class="btn-sm btn-emerald" data-action="new-cust-modal">+ New Customer</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="tbl-wrap"><table>' +
+      '<thead><tr><th>Customer</th><th>Phone</th><th>Balance Due</th><th>Actions</th></tr></thead>' +
+      '<tbody>' + rows + '</tbody>' +
+    '</table></div>';
+  }
+
+  function viewShifts() {
+    const active = db.shifts.find(s => !s.closedAt);
+    const rows = !db.shifts.length
+      ? '<tr><td colspan="5" style="text-align:center;color:var(--text-dim)">No shifts recorded</td></tr>'
+      : db.shifts.map(s =>
+          '<tr>' +
+            '<td>' + new Date(s.openedAt).toLocaleString('en-PK') + '</td>' +
+            '<td>' + (s.closedAt ? new Date(s.closedAt).toLocaleString('en-PK') : '<span class="badge badge-emerald">OPEN</span>') + '</td>' +
+            '<td>' + fmtPkr(s.openPaisa) + '</td>' +
+            '<td>' + (s.closedAt ? fmtPkr(s.closePaisa) : '-') + '</td>' +
+            '<td>' + (s.closedAt ? fmtPkr((s.closePaisa || 0) - (s.openPaisa || 0)) : '-') + '</td>' +
+          '</tr>'
+        ).join('');
+
+    return '<div class="card" style="margin-bottom:12px">' +
+      '<div class="row between">' +
+        '<div class="row">' +
+          '<button class="btn-sm" data-action="nav-back">← ' + t('back') + '</button>' +
+          '<strong>⏱️ ' + t('shifts') + '</strong>' +
+        '</div>' +
+        '<div class="row">' +
+          '<button class="btn-sm btn-gold" data-action="print-zreport">🖨 Print Z-Report</button>' +
+          (active ? '<button class="btn-sm btn-ruby" data-action="close-shift">Close Shift</button>' : '<button class="btn-sm btn-emerald" data-action="open-shift">Open Shift</button>') +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="tbl-wrap"><table>' +
+      '<thead><tr><th>Opened</th><th>Closed</th><th>Opening Cash</th><th>Closing Cash</th><th>Variance</th></tr></thead>' +
+      '<tbody>' + rows + '</tbody>' +
+    '</table></div>';
+  }
+
+  function viewLogs() {
+    const rows = db.logs.slice(0, 120).map(l =>
+      '<tr>' +
+        '<td>' + new Date(l.date).toLocaleString('en-PK') + '</td>' +
+        '<td><span class="badge ' + (l.level === 'WARN' ? 'badge-ruby' : 'badge-emerald') + '">' + esc(l.level) + '</span></td>' +
+        '<td>' + esc(l.actor) + '</td>' +
+        '<td>' + esc(l.msg) + '</td>' +
+      '</tr>'
+    ).join('');
+
+    return '<div class="card" style="margin-bottom:12px">' +
+      '<div class="row between">' +
+        '<div class="row">' +
+          '<button class="btn-sm" data-action="nav-back">← ' + t('back') + '</button>' +
+          '<strong>🛡️ ' + t('logs') + '</strong>' +
+        '</div>' +
+        '<div class="row">' +
+          '<button class="btn-sm btn-gold" data-action="print-logs">🖨 ' + t('print') + '</button>' +
+          '<button class="btn-sm btn-ruby" data-action="clear-logs">' + t('clearLogs') + '</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="tbl-wrap"><table>' +
+      '<thead><tr><th>Time</th><th>Level</th><th>Actor</th><th>Message</th></tr></thead>' +
+      '<tbody>' + rows + '</tbody>' +
+    '</table></div>';
+  }
+
+  function viewSettings() {
+    return '<div class="card" style="margin-bottom:12px">' +
+      '<div class="row between" style="margin-bottom:10px">' +
+        '<div class="row">' +
+          '<button class="btn-sm" data-action="nav-back">← ' + t('back') + '</button>' +
+          '<h3 style="margin:0">⚙️ Business, Theme &amp; Language</h3>' +
+        '</div>' +
+        '<span class="badge badge-emerald">🗄 ' + esc(storageMode) + ' Active</span>' +
+      '</div>' +
+      '<div style="display:grid;gap:10px;max-width:460px">' +
+        '<div><label class="fld">Restaurant Name</label><input id="set-name" value="' + esc(db.business.name) + '"></div>' +
+        '<div><label class="fld">Phone</label><input id="set-phone" value="' + esc(db.business.phone) + '"></div>' +
+        '<div><label class="fld">Address</label><input id="set-addr" value="' + esc(db.business.address) + '"></div>' +
+        '<div><label class="fld">Owner PIN</label><input id="set-pin" type="password" value="' + esc(db.pin) + '"></div>' +
+        '<div>' +
+          '<label class="fld">Sky Theme Mode</label>' +
+          '<div class="row">' +
+            '<button class="btn-sm ' + (db.theme === 'auto' ? 'btn-sky' : '') + '" data-action="set-theme" data-val="auto">Auto (Time)</button>' +
+            '<button class="btn-sm ' + (db.theme === 'light' ? 'btn-gold' : '') + '" data-action="set-theme" data-val="light">☀️ Day</button>' +
+            '<button class="btn-sm ' + (db.theme === 'dark' ? 'btn-emerald' : '') + '" data-action="set-theme" data-val="dark">🌙 Night</button>' +
+          '</div>' +
+        '</div>' +
+        '<div><button class="btn-emerald" data-action="save-settings">💾 Save Settings</button></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="card">' +
+      '<h3 style="margin:0 0 10px">💾 Backup &amp; Safe Reset</h3>' +
+      '<div class="row">' +
+        '<button class="btn-sky" data-action="export-bak">⬇ Export Backup (.rosbak)</button>' +
+        '<label class="btn" style="cursor:pointer">⬆ Restore Backup<input type="file" id="import-bak" accept=".rosbak,.json" style="display:none"></label>' +
+        '<button class="btn-gold" data-action="open-owner">🔒 Owner / Safe Reset</button>' +
+        (state.deferredPrompt ? '<button class="btn-gold" data-action="install-pwa">📲 ' + t('install') + '</button>' : '') +
+      '</div>' +
+    '</div>';
+  }
+
+  /* =========================================================
+     RENDER
+     ========================================================= */
+  function render() {
+    applyThemeAndDir();
+    const views = {
+      dashboard: viewDashboard, pos: viewPos, reports: viewReports, menu: viewMenu,
+      khata: viewKhata, shifts: viewShifts, logs: viewLogs, settings: viewSettings
+    };
+    const navItems = [
+      ['dashboard', '🏠', t('dashboard')],
+      ['pos', '🛒', t('pos')],
+      ['menu', '🍽️', t('menu')],
+      ['khata', '📒', t('khata')],
+      ['reports', '📊', t('reports')],
+      ['shifts', '⏱️', t('shifts')],
+      ['logs', '🛡️', t('logs')],
+      ['settings', '⚙️', t('settings')]
+    ];
+
+    const drawerLinks = navItems.map(([k, ico, lbl]) =>
+      '<button class="btn-block ' + (state.tab === k ? 'nav-active' : '') + '" style="justify-content:flex-start" data-action="nav" data-val="' + k + '">' + ico + ' ' + lbl + '</button>'
+    ).join('');
+
+    const clockStr = new Date().toLocaleTimeString('en-PK', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const themeLabel = db.theme === 'auto' ? 'Auto' : (db.theme === 'light' ? '☀️' : '🌙');
+
+    document.getElementById('app').innerHTML =
+      '<header class="header">' +
+        '<div class="row" style="flex-wrap:nowrap">' +
+          '<button class="btn-sm" data-action="toggle-drawer" aria-label="Menu">☰</button>' +
+          '<div class="brand-stack">' +
+            '<div class="brand-title"><span class="brand-dot"></span> RestaurantOS</div>' +
+            '<span class="hdr-clock" id="hdr-clock">' + clockStr + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="row" style="gap:5px;flex-wrap:nowrap">' +
+          (state.deferredPrompt ? '<button class="btn-sm btn-gold" data-action="install-pwa">📲 ' + t('install') + '</button>' : '') +
+          '<button class="btn-sm" data-action="toggle-lang">' + (db.lang === 'en' ? 'UR' : 'EN') + '</button>' +
+          '<button class="btn-sm" data-action="cycle-theme" title="Auto / Day / Night">' + themeLabel + '</button>' +
+          '<button class="btn-sm ' + (state.ownerUnlocked ? 'btn-emerald' : '') + '" data-action="open-owner">' + (state.ownerUnlocked ? '🔓' : '🔒') + '</button>' +
+        '</div>' +
+      '</header>' +
+      '<div class="drawer-backdrop ' + (state.drawerOpen ? 'open' : '') + '" data-action="close-drawer"></div>' +
+      '<aside class="mobile-drawer ' + (state.drawerOpen ? 'open' : '') + '">' +
+        '<div class="row between" style="margin-bottom:8px">' +
+          '<strong style="font-size:16px">RestaurantOS</strong>' +
+          '<button class="btn-sm" data-action="close-drawer">✕</button>' +
+        '</div>' +
+        drawerLinks +
+        '<button class="btn-block btn-gold" style="justify-content:flex-start;margin-top:6px" data-action="open-owner">' + (state.ownerUnlocked ? '🔓 Owner Controls' : '🔒 Owner Login') + '</button>' +
+      '</aside>' +
+      '<main class="container">' + (views[state.tab] || viewDashboard)() + '</main>' +
+      '<footer class="app-footer">' + esc(BRAND_SIG) + '</footer>' +
+      '<nav class="bottom-nav">' +
+        '<button class="bnav-btn ' + (state.tab === 'dashboard' ? 'active' : '') + '" data-action="nav" data-val="dashboard"><span class="ico">🏠</span><span>' + t('home') + '</span></button>' +
+        '<button class="bnav-btn ' + (state.tab === 'khata' ? 'active' : '') + '" data-action="nav" data-val="khata"><span class="ico">📒</span><span>' + t('khata') + '</span></button>' +
+        '<button class="bnav-pos" data-action="nav" data-val="pos"><span style="font-size:18px">🛒</span><span>POS</span></button>' +
+        '<button class="bnav-btn ' + (state.tab === 'menu' ? 'active' : '') + '" data-action="nav" data-val="menu"><span class="ico">🍽️</span><span>' + t('menu') + '</span></button>' +
+        '<button class="bnav-btn" data-action="toggle-drawer"><span class="ico">☰</span><span>' + t('more') + '</span></button>' +
+      '</nav>';
+  }
+
+  /* =========================================================
+     EVENT DELEGATION
+     ========================================================= */
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-action]');
+    if (!el) return;
+    const act = el.dataset.action;
+    const val = el.dataset.val;
+    const id = el.dataset.id;
+
+    if (act === 'toggle-drawer') { state.drawerOpen = !state.drawerOpen; render(); }
+    else if (act === 'close-drawer') { state.drawerOpen = false; render(); }
+    else if (act === 'nav') {
+      if (state.tab !== val) state.prevTab = state.tab;
+      state.tab = val;
+      state.drawerOpen = false;
+      render();
+    }
+    else if (act === 'nav-back') { state.tab = state.prevTab || 'dashboard'; render(); }
+    else if (act === 'toggle-lang') { db.lang = db.lang === 'en' ? 'ur' : 'en'; saveDb(); render(); }
+    else if (act === 'cycle-theme') {
+      db.theme = db.theme === 'auto' ? 'light' : (db.theme === 'light' ? 'dark' : 'auto');
+      saveDb(); render();
+      toast('Theme: ' + db.theme.toUpperCase());
+    }
+    else if (act === 'set-theme') { db.theme = val; saveDb(); render(); }
+    else if (act === 'install-pwa' && state.deferredPrompt) {
+      state.deferredPrompt.prompt();
+      state.deferredPrompt = null;
+      render();
+    }
+    else if (act === 'open-owner') { state.drawerOpen = false; openOwnerModal(); }
+    else if (act === 'owner-unlock') {
+      const inp = String(document.getElementById('owner-pin-inp')?.value || '').trim();
+      if (inp === String(db.pin || '1234').trim()) {
+        state.ownerUnlocked = true;
+        addLog('Owner mode unlocked');
+        closeModal(); render(); toast('Owner mode unlocked');
+      } else toast('Wrong PIN');
+    }
+    else if (act === 'owner-lock') { state.ownerUnlocked = false; closeModal(); render(); toast('Locked'); }
+    else if (act === 'safe-reset') {
+      db.products = seedProducts();
+      state.cart = []; state.discountRs = 0; state.deliveryFeeRs = 0;
+      addLog('Safe Reset performed (history preserved)', 'WARN', 'Owner');
+      saveDb(); closeModal(); render(); toast('Safe Reset complete — history preserved');
+    }
+    else if (act === 'close-modal' || act === 'close-modal-bg') closeModal();
+    else if (act === 'close-pp' || act === 'close-pp-bg') closePrintPreview();
+    else if (act === 'pp-print-now') {
+      const pa = document.getElementById('print-area');
+      pa.className = _lastPrintJob.isWide ? 'print-wide' : '';
+      pa.innerHTML = _lastPrintJob.html;
+      requestAnimationFrame(() => setTimeout(() => {
+        try { window.print(); } catch (err) { toast('Use Open Print Tab or Save File'); }
+      }, 160));
+    }
+    else if (act === 'pp-open-tab') {
+      const doc = buildStandalonePrintDoc(_lastPrintJob.title, _lastPrintJob.html, _lastPrintJob.isWide);
+      const win = window.open('', '_blank');
+      if (win) { win.document.open(); win.document.write(doc); win.document.close(); win.focus(); }
+      else toast('Popup blocked — use Save File (.html)');
+    }
+    else if (act === 'pp-save-html') {
+      const doc = buildStandalonePrintDoc(_lastPrintJob.title, _lastPrintJob.html, _lastPrintJob.isWide);
+      const blob = new Blob([doc], { type: 'text/html;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = _lastPrintJob.filename;
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 300);
+      toast('Saved printable HTML');
+    }
+
+    // Chart controls
+    else if (act === 'chart-days') { state.chartDays = val; render(); }
+    else if (act === 'chart-type') { state.chartType = val; render(); }
+    else if (act === 'apply-chart-custom') {
+      state.chartFrom = document.getElementById('chart-from').value;
+      state.chartTo = document.getElementById('chart-to').value;
+      render();
+    }
+    else if (act === 'print-chart') {
+      const s = getChartSeries();
+      const tot = s.reduce((a, x) => a + x.paisa, 0);
+      const rows = s.map(x => '<tr><td>' + x.day + '</td><td style="text-align:right">' + fmtPkr(x.paisa) + '</td></tr>').join('');
+      openPrintPreview(
+        'Sales Chart Summary',
+        '<div style="max-width:520px;margin:0 auto"><h2>' + esc(db.business.name) + ' — Sales Chart Summary</h2><p>Range: ' + esc(state.chartDays) + ' · Total: <strong>' + fmtPkr(tot) + '</strong></p><table><thead><tr><th>Date</th><th style="text-align:right">Sales</th></tr></thead><tbody>' + rows + '</tbody></table><hr><div style="text-align:center;font-weight:bold">' + esc(BRAND_SIG) + '</div></div>',
+        'sales-chart-' + todayIso() + '.html',
+        true
+      );
+    }
+
+    // POS actions
+    else if (act === 'pos-cat') { state.posCat = val; render(); }
+    else if (act === 'add-cart') {
+      const p = db.products.find(x => x.id === id);
+      if (!p) return;
+      const ex = state.cart.find(c => c.id === id);
+      if (ex) ex.qty += 1;
+      else state.cart.push({ id: p.id, name: p.name, pricePaisa: p.pricePaisa, qty: 1 });
+      state.flashProdId = id;
+      render();
+      setTimeout(() => { if (state.flashProdId === id) state.flashProdId = ''; }, 380);
+    }
+    else if (act === 'qty-inc') { const c = state.cart.find(x => x.id === id); if (c) c.qty += 1; render(); }
+    else if (act === 'qty-dec') {
+      const c = state.cart.find(x => x.id === id);
+      if (c) { c.qty -= 1; if (c.qty <= 0) state.cart = state.cart.filter(x => x.id !== id); }
+      render();
+    }
+    else if (act === 'clear-cart') { state.cart = []; render(); }
+    else if (act === 'del-step') { state.deliveryFeeRs = Math.max(0, (parseFloat(state.deliveryFeeRs) || 0) + parseFloat(val)); render(); }
+    else if (act === 'pay-method') { state.payMethod = val; render(); }
+    else if (act === 'cash-chip') { state.cashReceivedRs = String(val); render(); }
+    else if (act === 'print-kot') {
+      if (!state.cart.length) return toast('Cart is empty');
+      const billNo = 'KOT-' + db.nextPosNo;
+      openPrintPreview(billNo, kotHtml(billNo, state.cart, state.billNote), billNo + '.html', false);
+    }
+    else if (act === 'complete-sale') {
+      if (!state.cart.length) return toast('Cart is empty');
+      if (state.payMethod === 'udhar' && !state.selectedCustId) return toast('Select Udhar customer');
+      const tot = cartTotals();
+      const cust = db.customers.find(c => c.id === state.selectedCustId);
+      const order = {
+        id: uid('ord'),
+        posNo: 'POS-' + (db.nextPosNo++),
+        date: new Date().toISOString(),
+        items: JSON.parse(JSON.stringify(state.cart)),
+        subPaisa: tot.subPaisa,
+        discPaisa: tot.discPaisa,
+        delPaisa: tot.delPaisa,
+        totalPaisa: tot.totalPaisa,
+        cashInPaisa: state.payMethod === 'udhar' ? 0 : tot.cashInPaisa,
+        changePaisa: state.payMethod === 'udhar' ? 0 : tot.changePaisa,
+        payMethod: state.payMethod,
+        custId: cust ? cust.id : '',
+        custName: cust ? cust.name : '',
+        note: state.billNote,
+        voided: false
+      };
+      order.items.forEach(it => {
+        const p = db.products.find(x => x.id === it.id);
+        if (p && !p.unlimited) p.stock = Math.max(0, p.stock - it.qty);
+      });
+      if (state.payMethod === 'udhar' && cust) {
+        cust.balancePaisa += order.totalPaisa;
+        cust.txns.unshift({ id: uid('txn'), date: order.date, type: 'UDHAR', amountPaisa: order.totalPaisa, note: order.posNo });
+      }
+      db.orders.unshift(order);
+      addLog('Sale ' + order.posNo + ' (' + order.payMethod + ') ' + fmtPkr(order.totalPaisa));
+      state.cart = []; state.discountRs = 0; state.deliveryFeeRs = 0; state.billNote = ''; state.cashReceivedRs = '';
+      saveDb(); render(); toast('Saved ' + order.posNo);
+      openPrintPreview('Receipt ' + order.posNo, receiptHtml(order), 'receipt-' + order.posNo + '.html', false);
+    }
+
+    // Reports & Void/Return Bill
+    else if (act === 'report-range') { state.reportRange = val; render(); }
+    else if (act === 'apply-rep-custom') {
+      state.reportFrom = document.getElementById('rep-from').value;
+      state.reportTo = document.getElementById('rep-to').value;
+      render();
+    }
+    else if (act === 'void-order-modal') {
+      const targetId = String(id || '').trim().toLowerCase();
+      const o = db.orders.find(x =>
+        String(x.id || '').trim().toLowerCase() === targetId ||
+        String(x.posNo || '').trim().toLowerCase() === targetId
+      );
+      if (!o || o.voided) return toast('Order not found or already voided');
+      openModal(
+        '<h3 style="margin:0 0 8px">⚠️ Void / Return ' + esc(o.posNo) + '</h3>' +
+        '<p style="font-size:12.5px;color:var(--text-muted);margin:0 0 10px">Enter Owner PIN (default <strong>1234</strong>) to void this bill. Tracked stock will be restored automatically.</p>' +
+        '<input type="password" id="void-pin-inp" placeholder="Owner PIN" inputmode="numeric">' +
+        '<div class="row" style="justify-content:flex-end;margin-top:12px">' +
+          '<button data-action="close-modal">Cancel</button>' +
+          '<button class="btn-ruby" data-action="confirm-void-order" data-id="' + esc(o.id) + '">Void Bill</button>' +
+        '</div>'
+      );
+      setTimeout(() => document.getElementById('void-pin-inp')?.focus(), 50);
+    }
+    else if (act === 'confirm-void-order') {
+      const pin = String(document.getElementById('void-pin-inp')?.value || '').trim();
+      const expectedPin = String(db.pin || '1234').trim();
+      if (pin !== expectedPin) return toast('Wrong Owner PIN');
+      const targetId = String(id || '').trim().toLowerCase();
+      const o = db.orders.find(x =>
+        String(x.id || '').trim().toLowerCase() === targetId ||
+        String(x.posNo || '').trim().toLowerCase() === targetId
+      );
+      if (!o || o.voided) return toast('Order not found or already voided');
+      (o.items || []).forEach(it => {
+        const p = db.products.find(x =>
+          String(x.id || '') === String(it.id || '') ||
+          (x.name && it.name && x.name.toLowerCase() === it.name.toLowerCase())
+        );
+        if (p && !p.unlimited) p.stock = (Number(p.stock) || 0) + Number(it.qty || 0);
+      });
+      o.voided = true;
+      o.voidedAt = new Date().toISOString();
+      addLog('VOID_BILL: ' + o.posNo + ' (' + fmtPkr(o.totalPaisa) + ') voided. Stock restored.', 'WARN', 'Owner');
+      saveDb(); closeModal(); render(); toast(o.posNo + ' voided & stock restored');
+    }
+    else if (act === 'print-sales-report') {
+      const list = getFilteredOrders(state.reportRange, state.reportFrom, state.reportTo);
+      const active = list.filter(o => !o.voided);
+      const tot = active.reduce((s, o) => s + o.totalPaisa, 0);
+      const cash = active.filter(o => o.payMethod === 'cash' || o.payMethod === 'delivery').reduce((s, o) => s + o.totalPaisa, 0);
+      const card = active.filter(o => o.payMethod === 'card').reduce((s, o) => s + o.totalPaisa, 0);
+      const udhar = active.filter(o => o.payMethod === 'udhar').reduce((s, o) => s + o.totalPaisa, 0);
+      const rows = list.map(o =>
+        '<tr><td>' + esc(o.posNo) + (o.voided ? ' [VOID]' : '') + '</td><td>' + new Date(o.date).toLocaleString('en-PK') + '</td><td>' + esc(o.custName || 'Walk-in') + '</td><td>' + esc(o.payMethod) + '</td><td style="text-align:right">' + fmtPkr(o.totalPaisa) + '</td></tr>'
+      ).join('');
+      openPrintPreview(
+        'Sales Report (' + state.reportRange + ')',
+        '<div style="max-width:720px;margin:0 auto"><h2>' + esc(db.business.name) + ' — Sales Report</h2><p>Filter: <strong>' + esc(state.reportRange.toUpperCase()) + '</strong> · Active Orders: ' + active.length + '<br>Net Total: <strong>' + fmtPkr(tot) + '</strong> · Cash/Del: ' + fmtPkr(cash) + ' · Card: ' + fmtPkr(card) + ' · Udhar: ' + fmtPkr(udhar) + '</p><table><thead><tr><th>POS #</th><th>Date</th><th>Customer</th><th>Pay</th><th style="text-align:right">Total</th></tr></thead><tbody>' + rows + '</tbody></table><hr><div style="text-align:center;font-weight:bold">' + esc(BRAND_SIG) + '</div></div>',
+        'sales-report-' + state.reportRange + '-' + todayIso() + '.html',
+        true
+      );
+    }
+    else if (act === 'order-details') {
+      const o = db.orders.find(x => x.id === id);
+      if (!o) return;
+      openModal('<h3>' + esc(o.posNo) + ' Details</h3><div class="print-paper">' + receiptHtml(o) + '</div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn-gold btn-sm" data-action="reprint-sale" data-id="' + esc(o.id) + '">🖨 Print</button><button class="btn-sm" data-action="close-modal">Close</button></div>');
+    }
+    else if (act === 'reprint-sale') {
+      const o = db.orders.find(x => x.id === id);
+      if (o) openPrintPreview('Receipt ' + o.posNo, receiptHtml(o), 'receipt-' + o.posNo + '.html', false);
+    }
+
+    // Menu & Stock
+    else if (act === 'add-prod-modal' || act === 'edit-prod') {
+      const p = act === 'edit-prod' ? db.products.find(x => x.id === id) : { id: '', name: '', cat: 'General', pricePaisa: 0, stock: 20, minStock: 5, unlimited: false, icon: '🍲', img: '' };
+      openModal(
+        '<h3 style="margin:0 0 10px">' + (p.id ? 'Edit Item' : 'Add Menu Item') + '</h3>' +
+        '<div style="display:grid;gap:8px">' +
+          '<div><label class="fld">Name</label><input id="mp-name" value="' + esc(p.name) + '"></div>' +
+          '<div class="row">' +
+            '<div style="flex:1"><label class="fld">Category</label><input id="mp-cat" value="' + esc(p.cat) + '"></div>' +
+            '<div style="flex:1"><label class="fld">Price (PKR)</label><input id="mp-price" type="number" value="' + (p.pricePaisa / 100) + '"></div>' +
+          '</div>' +
+          '<div class="row">' +
+            '<div style="flex:1"><label class="fld">Stock</label><input id="mp-stock" type="number" value="' + p.stock + '"></div>' +
+            '<div style="flex:1"><label class="fld">Min Alert</label><input id="mp-min" type="number" value="' + (p.minStock || 5) + '"></div>' +
+          '</div>' +
+          '<label class="row" style="font-size:12px"><input type="checkbox" id="mp-unlim" style="width:auto" ' + (p.unlimited ? 'checked' : '') + '> Unlimited Stock</label>' +
+          '<div><label class="fld">Upload Image (optional)</label><input type="file" id="mp-img" accept="image/*"></div>' +
+          '<input type="hidden" id="mp-id" value="' + esc(p.id) + '">' +
+          '<div class="row" style="justify-content:flex-end;margin-top:6px">' +
+            '<button data-action="close-modal">Cancel</button>' +
+            '<button class="btn-emerald" data-action="save-prod">Save</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+    else if (act === 'save-prod') {
+      const pid = document.getElementById('mp-id').value;
+      const name = document.getElementById('mp-name').value.trim();
+      if (!name) return toast('Name required');
+      const obj = {
+        id: pid || uid('p'),
+        name,
+        cat: document.getElementById('mp-cat').value.trim() || 'General',
+        pricePaisa: toPaisa(document.getElementById('mp-price').value),
+        stock: parseInt(document.getElementById('mp-stock').value, 10) || 0,
+        minStock: parseInt(document.getElementById('mp-min').value, 10) || 5,
+        unlimited: document.getElementById('mp-unlim').checked,
+        icon: '🍲',
+        img: ''
+      };
+      const file = document.getElementById('mp-img').files[0];
+      const commit = (imgData) => {
+        if (pid) {
+          const ex = db.products.find(x => x.id === pid);
+          if (ex) { obj.img = imgData || ex.img || ''; obj.icon = ex.icon || '🍲'; Object.assign(ex, obj); }
+        } else {
+          obj.img = imgData || '';
+          db.products.unshift(obj);
+        }
+        addLog((pid ? 'Updated' : 'Added') + ' product: ' + obj.name);
+        saveDb(); closeModal(); render(); toast('Saved item');
+      };
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = () => commit(reader.result);
+        reader.readAsDataURL(file);
+      } else commit('');
+    }
+    else if (act === 'del-prod') {
+      db.products = db.products.filter(x => x.id !== id);
+      addLog('Deleted product ' + id, 'WARN');
+      saveDb(); render(); toast('Deleted');
+    }
+    else if (act === 'auto-stock') {
+      db.products.forEach(p => { if (!p.unlimited && p.stock < 20) p.stock = 30; });
+      addLog('Daily Auto-Stock executed');
+      saveDb(); render(); toast('Daily Auto-Stock complete');
+    }
+
+    // Khata
+    else if (act === 'new-cust-modal') {
+      openModal('<h3 style="margin:0 0 10px">New Udhar Customer</h3><div style="display:grid;gap:8px"><input id="nc-name" placeholder="Customer Name"><input id="nc-phone" placeholder="Phone"><div class="row" style="justify-content:flex-end"><button data-action="close-modal">Cancel</button><button class="btn-emerald" data-action="save-cust">Save</button></div></div>');
+    }
+    else if (act === 'save-cust') {
+      const name = document.getElementById('nc-name').value.trim();
+      if (!name) return toast('Name required');
+      const c = { id: uid('c'), name, phone: document.getElementById('nc-phone').value.trim(), balancePaisa: 0, txns: [] };
+      db.customers.unshift(c);
+      state.selectedCustId = c.id;
+      addLog('Added customer ' + name);
+      saveDb(); closeModal(); render(); toast('Customer added');
+    }
+    else if (act === 'khata-pay') {
+      openModal('<h3 style="margin:0 0 10px">Add Payment</h3><input id="kp-amt" type="number" placeholder="Amount (PKR)"><div class="row" style="justify-content:flex-end;margin-top:10px"><button data-action="close-modal">Cancel</button><button class="btn-emerald" data-action="save-khata-pay" data-id="' + esc(id) + '">Save Payment</button></div>');
+    }
+    else if (act === 'save-khata-pay') {
+      const c = db.customers.find(x => x.id === id);
+      const amt = toPaisa(document.getElementById('kp-amt').value);
+      if (c && amt > 0) {
+        c.balancePaisa = Math.max(0, c.balancePaisa - amt);
+        c.txns.unshift({ id: uid('txn'), date: new Date().toISOString(), type: 'PAID', amountPaisa: amt, note: 'Payment received' });
+        addLog('Khata payment ' + fmtPkr(amt) + ' from ' + c.name);
+        saveDb(); closeModal(); render(); toast('Payment recorded');
+      }
+    }
+    else if (act === 'print-stmt') {
+      const c = db.customers.find(x => x.id === id);
+      if (!c) return;
+      const rows = c.txns.map(tx =>
+        '<tr><td>' + new Date(tx.date).toLocaleDateString('en-PK') + '</td><td>' + tx.type + '</td><td style="text-align:right">' + fmtPkr(tx.amountPaisa) + '</td><td>' + esc(tx.note) + '</td></tr>'
+      ).join('');
+      openPrintPreview(
+        'Khata Statement — ' + c.name,
+        '<div style="max-width:520px;margin:0 auto"><h2>' + esc(db.business.name) + ' — Khata Statement</h2><p>Customer: <strong>' + esc(c.name) + '</strong> (' + esc(c.phone) + ')<br>Balance Due: <strong>' + fmtPkr(c.balancePaisa) + '</strong></p><table><thead><tr><th>Date</th><th>Type</th><th style="text-align:right">Amount</th><th>Note</th></tr></thead><tbody>' + rows + '</tbody></table><hr><div style="text-align:center;font-weight:bold">' + esc(BRAND_SIG) + '</div></div>',
+        'khata-' + c.name.replace(/\s+/g, '-') + '-' + todayIso() + '.html',
+        true
+      );
+    }
+
+    // Shifts & Z-Report
+    else if (act === 'open-shift') {
+      openModal('<h3 style="margin:0 0 10px">Open Shift</h3><input id="sh-open" type="number" placeholder="Opening Cash (PKR)"><div class="row" style="justify-content:flex-end;margin-top:10px"><button data-action="close-modal">Cancel</button><button class="btn-emerald" data-action="save-open-shift">Open</button></div>');
+    }
+    else if (act === 'save-open-shift') {
+      db.shifts.unshift({ id: uid('sh'), openedAt: new Date().toISOString(), openPaisa: toPaisa(document.getElementById('sh-open').value), closedAt: null, closePaisa: 0 });
+      addLog('Shift opened'); saveDb(); closeModal(); render();
+    }
+    else if (act === 'close-shift') {
+      openModal('<h3 style="margin:0 0 10px">Close Shift</h3><input id="sh-close" type="number" placeholder="Closing Cash (PKR)"><div class="row" style="justify-content:flex-end;margin-top:10px"><button data-action="close-modal">Cancel</button><button class="btn-ruby" data-action="save-close-shift">Close</button></div>');
+    }
+    else if (act === 'save-close-shift') {
+      const s = db.shifts.find(x => !x.closedAt);
+      if (s) { s.closedAt = new Date().toISOString(); s.closePaisa = toPaisa(document.getElementById('sh-close').value); addLog('Shift closed'); saveDb(); }
+      closeModal(); render(); checkBackupReminder();
+    }
+    else if (act === 'print-zreport') {
+      const to = db.orders.filter(o => !o.voided && o.date.slice(0, 10) === todayIso());
+      const tot = to.reduce((s, o) => s + o.totalPaisa, 0);
+      const cash = to.filter(x => x.payMethod === 'cash' || x.payMethod === 'delivery').reduce((s, o) => s + o.totalPaisa, 0);
+      const card = to.filter(x => x.payMethod === 'card').reduce((s, o) => s + o.totalPaisa, 0);
+      const udhar = to.filter(x => x.payMethod === 'udhar').reduce((s, o) => s + o.totalPaisa, 0);
+      openPrintPreview(
+        'Z-Report (' + todayIso() + ')',
+        '<div style="text-align:center"><h2>' + esc(db.business.name) + '</h2><h3>Z-REPORT (' + todayIso() + ')</h3><hr><div>Active Orders: <strong>' + to.length + '</strong></div><div>Net Sales: <strong>' + fmtPkr(tot) + '</strong></div><div>Cash/Del: <strong>' + fmtPkr(cash) + '</strong></div><div>Card: <strong>' + fmtPkr(card) + '</strong></div><div>Udhar: <strong>' + fmtPkr(udhar) + '</strong></div><hr><div style="font-weight:bold">' + esc(BRAND_SIG) + '</div></div>',
+        'z-report-' + todayIso() + '.html',
+        false
+      );
+      checkBackupReminder();
+    }
+
+    // Logs
+    else if (act === 'print-logs') {
+      const rows = db.logs.slice(0, 120).map(l =>
+        '<tr><td>' + new Date(l.date).toLocaleString('en-PK') + '</td><td>' + esc(l.level) + '</td><td>' + esc(l.actor) + '</td><td>' + esc(l.msg) + '</td></tr>'
+      ).join('');
+      openPrintPreview(
+        'Owner Audit Logs',
+        '<div style="max-width:700px;margin:0 auto"><h2>' + esc(db.business.name) + ' — Audit Logs</h2><table><thead><tr><th>Time</th><th>Level</th><th>Actor</th><th>Message</th></tr></thead><tbody>' + rows + '</tbody></table><hr><div style="text-align:center;font-weight:bold">' + esc(BRAND_SIG) + '</div></div>',
+        'audit-logs-' + todayIso() + '.html',
+        true
+      );
+    }
+    else if (act === 'clear-logs') {
+      openModal('<h3 style="margin:0 0 8px">Clear Audit Logs?</h3><p style="font-size:12.5px;color:var(--text-muted)">This clears the activity log list permanently.</p><div class="row" style="justify-content:flex-end"><button data-action="close-modal">Cancel</button><button class="btn-ruby" data-action="confirm-clear-logs">Yes, Clear</button></div>');
+    }
+    else if (act === 'confirm-clear-logs') {
+      db.logs = [{ id: uid('lg'), date: new Date().toISOString(), level: 'WARN', actor: 'Owner', msg: 'Audit logs cleared' }];
+      saveDb(); closeModal(); render(); toast('Logs cleared');
+    }
+
+    // Settings
+    else if (act === 'save-settings') {
+      db.business.name = document.getElementById('set-name').value.trim() || db.business.name;
+      db.business.phone = document.getElementById('set-phone').value.trim();
+      db.business.address = document.getElementById('set-addr').value.trim();
+      const np = document.getElementById('set-pin').value.trim();
+      if (np) db.pin = np;
+      addLog('Settings updated'); saveDb(); render(); toast('Settings saved');
+    }
+    else if (act === 'export-bak') exportBackup();
+  });
+
+  document.addEventListener('input', (e) => {
+    const id = e.target.id;
+    if (id === 'pos-search') { state.posSearch = e.target.value; filterPosCardsInPlace(); }
+    else if (id === 'hist-search') { state.histSearch = e.target.value; filterHistoryRowsInPlace(); }
+    else if (id === 'pos-disc') { state.discountRs = e.target.value; }
+    else if (id === 'pos-del') { state.deliveryFeeRs = e.target.value; }
+    else if (id === 'pos-note') { state.billNote = e.target.value; }
+    else if (id === 'pos-cash') { state.cashReceivedRs = e.target.value; }
+  });
+
+  document.addEventListener('change', (e) => {
+    if (e.target.id === 'pos-cust') state.selectedCustId = e.target.value;
+    else if (e.target.id === 'import-bak' && e.target.files[0]) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          db = Object.assign(defaultDb(), JSON.parse(reader.result));
+          saveDb(); markBackupDone(); render(); toast('Backup restored');
+        } catch (err) { toast('Invalid backup file'); }
+      };
+      reader.readAsText(e.target.files[0]);
+    }
+  });
+
+  /* =========================================================
+     DESKTOP KEYBOARD SHORTCUTS (/ Search, Ctrl+Enter Save, Esc Close)
+     ========================================================= */
+  document.addEventListener('keydown', (e) => {
+    const tag = (e.target.tagName || '').toLowerCase();
+    const isTyping = ['input', 'textarea', 'select'].includes(tag);
+
+    if (e.key === 'Enter' && e.target && e.target.id === 'void-pin-inp') {
+      e.preventDefault();
+      const confirmBtn = document.querySelector('[data-action="confirm-void-order"]');
+      if (confirmBtn) confirmBtn.click();
+      return;
+    }
+
+    if (e.key === 'Escape') {
+      const ppm = document.getElementById('print-preview-modal');
+      if (ppm && ppm.innerHTML) { closePrintPreview(); return; }
+      closeModal();
+      return;
+    }
+    if (e.key === '/' && !isTyping) {
+      e.preventDefault();
+      if (state.tab !== 'pos') { state.prevTab = state.tab; state.tab = 'pos'; render(); }
+      const s = document.getElementById('pos-search');
+      if (s) s.focus();
+      return;
+    }
+    if (e.key === 'Enter' && e.ctrlKey) {
+      const btn = document.getElementById('btn-save-print');
+      if (btn) { e.preventDefault(); btn.click(); }
+    }
+  });
+
+  window.onafterprint = () => {
+    const pa = document.getElementById('print-area');
+    if (pa) { pa.innerHTML = ''; pa.className = ''; }
+    document.body.style.pointerEvents = '';
+    document.body.style.overflow = '';
+  };
+
+  /* =========================================================
+     STARTUP: INDEXEDDB LOAD + AUTO-MIGRATION + TIMERS
+     ========================================================= */
+  async function boot() {
+    initSky();
+    setupPwa();
+    const saved = await idbGet(STATE_KEY);
+    if (saved) {
+      db = Object.assign(defaultDb(), saved);
+    } else {
+      for (const k of LEGACY_KEYS) {
+        const raw = localStorage.getItem(k);
+        if (raw) {
+          try {
+            db = Object.assign(defaultDb(), JSON.parse(raw));
+            await idbSet(STATE_KEY, db);
+            break;
+          } catch (e) {}
+        }
+      }
+    }
+    render();
+    setTimeout(checkBackupReminder, 1800);
+
+    setInterval(() => {
+      const clk = document.getElementById('hdr-clock');
+      if (clk) clk.textContent = new Date().toLocaleTimeString('en-PK', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }, 1000);
+
+    setInterval(() => {
+      if (db.theme === 'auto') applyThemeAndDir();
+    }, 60000);
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
